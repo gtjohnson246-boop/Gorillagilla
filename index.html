@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Canopy Climber</title>
+  <title>Facility Monster Mobile</title>
   <style>
-    * { box-sizing: border-box; touch-action: none; user-select: none; -webkit-user-select: none; }
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #1b281e;
+      background: #1a1c1e;
       font-family: system-ui, -apple-system, sans-serif;
     }
     canvas {
@@ -20,417 +25,494 @@
       width: 100%;
       height: 100%;
     }
-    #hud {
+    #crosshair {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
-      color: #f4f7f2;
-      font-weight: 700;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-      z-index: 10;
-    }
-    .pill {
-      background: rgba(20, 32, 23, 0.65);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 14px;
-      backdrop-filter: blur(4px);
-    }
-    #hint {
-      position: fixed;
-      bottom: 16px;
       left: 50%;
-      transform: translateX(-50%);
-      background: rgba(20, 32, 23, 0.72);
-      color: #e9f2e6;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      white-space: nowrap;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+      transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 10;
     }
+    #joy-zone {
+      position: fixed;
+      left: 24px;
+      bottom: 24px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: rgba(25, 27, 30, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      z-index: 15;
+    }
+    #joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(235, 238, 242, 0.78);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    #btn-cluster {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 196px;
+      height: 164px;
+      z-index: 15;
+    }
+    .ctrl-btn {
+      position: absolute;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(24, 26, 29, 0.65);
+      color: #f4f6f8;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .ctrl-btn.active {
+      background: rgba(78, 156, 255, 0.82);
+      border-color: #ffffff;
+      transform: scale(0.96);
+    }
+    #btn-l { left: 16px; top: 56px; width: 56px; height: 56px; }
+    #btn-r { left: 86px; top: 0px; width: 56px; height: 56px; }
+    #btn-run { left: 86px; top: 60px; width: 66px; height: 48px; }
+    #btn-crouch { left: 22px; top: 118px; width: 76px; height: 42px; font-size: 11px; }
+    #btn-jump { left: 106px; top: 114px; width: 82px; height: 48px; }
   </style>
 </head>
 <body>
-  <div id="hud">
-    <div class="pill" id="score">Height: 0m | Bananas: 0</div>
-    <div class="pill" id="best">Best: 0m</div>
+  <div id="crosshair"></div>
+
+  <div id="joy-zone">
+    <div id="joy-knob"></div>
   </div>
-  <div id="hint">Drag left &amp; right sides to push/fling • Release near ledges to grab</div>
-  <canvas id="game"></canvas>
+
+  <div id="btn-cluster">
+    <button class="ctrl-btn" id="btn-l">L</button>
+    <button class="ctrl-btn" id="btn-r">R</button>
+    <button class="ctrl-btn" id="btn-run">RUN</button>
+    <button class="ctrl-btn" id="btn-crouch">CROUCH</button>
+    <button class="ctrl-btn" id="btn-jump">JUMP</button>
+  </div>
+
+  <canvas id="view"></canvas>
 
   <script>
-    const canvas = document.getElementById('game');
+    const canvas = document.getElementById('view');
     const ctx = canvas.getContext('2d');
-    const scoreEl = document.getElementById('score');
-    const bestEl = document.getElementById('best');
+    const joyZone = document.getElementById('joy-zone');
+    const joyKnob = document.getElementById('joy-knob');
 
-    let width = 0, height = 0, dpr = 1;
+    let w = 0, h = 0, dpr = 1;
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener('resize', resize);
     resize();
 
-    const STORAGE_KEY = 'canopy_climber_best_v1';
-    let bestMeters = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    bestEl.textContent = `Best: ${bestMeters}m`;
-
-    const GRAVITY = 1350;
-    const ARM_REACH = 95;
-    const PUSH_FORCE = 2.6;
-
-    const player = {
-      x: width * 0.5,
-      y: height - 140,
+    const state = {
+      x: 0,
+      y: 0,
+      z: -6,
       vx: 0,
       vy: 0,
-      radius: 22,
-      anchored: false,
-      anchorX: 0,
-      anchorY: 0,
-      bananas: 0,
-      startY: height - 140
+      vz: 0,
+      yaw: 0,
+      pitch: 0,
+      eyeHeight: 1.7,
+      crouching: false,
+      running: false,
+      grounded: true,
+      leftSwing: 0,
+      rightSwing: 0,
+      bobPhase: 0
     };
 
-    const handInput = {
-      left: { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0 },
-      right: { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0 }
+    const input = {
+      joyId: null,
+      joyX: 0,
+      joyY: 0,
+      lookId: null,
+      lastX: 0,
+      lastY: 0,
+      keys: new Set()
     };
 
-    const keys = new Set();
-    window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
-    window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-
-    const platforms = [];
-    const bananas = [];
-    let highestGeneratedY = height - 80;
-
-    function addPlatform(x, y, w, h = 22) {
-      platforms.push({ x, y, w, h });
-      if (Math.random() < 0.65) {
-        bananas.push({
-          x: x + w * (0.2 + Math.random() * 0.6),
-          y: y - 34,
-          r: 11,
-          collected: false
-        });
+    // Virtual joystick
+    function updateStick(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const maxR = rect.width * 0.38;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
       }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      input.joyX = dx / maxR;
+      input.joyY = dy / maxR;
     }
 
-    function resetWorld() {
-      platforms.length = 0;
-      bananas.length = 0;
-      player.x = width * 0.5;
-      player.y = height - 140;
-      player.startY = player.y;
-      player.vx = 0;
-      player.vy = 0;
-      player.anchored = false;
-      player.bananas = 0;
-      highestGeneratedY = height - 80;
-
-      // Ground & starter ledges
-      addPlatform(0, height - 60, width, 80);
-      addPlatform(width * 0.25, height - 190, 140, 20);
-      addPlatform(width * 0.58, height - 310, 140, 20);
-      highestGeneratedY = height - 310;
-      generateUpTo(highestGeneratedY - 1200);
+    function resetStick() {
+      input.joyId = null;
+      input.joyX = 0;
+      input.joyY = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
     }
 
-    function generateUpTo(targetY) {
-      while (highestGeneratedY > targetY) {
-        const stepY = 105 + Math.random() * 55;
-        highestGeneratedY -= stepY;
-        const w = Math.max(95, Math.min(180, width * (0.22 + Math.random() * 0.14)));
-        const margin = 24;
-        const x = margin + Math.random() * Math.max(40, width - w - margin * 2);
-        addPlatform(x, highestGeneratedY, w, 20);
-      }
-    }
-
-    function updateHandSide(side, clientX, clientY, isStart, isEnd, pointerId) {
-      const h = handInput[side];
-      if (isStart) {
-        h.active = true;
-        h.id = pointerId;
-        h.startX = clientX;
-        h.startY = clientY;
-        h.x = clientX;
-        h.y = clientY;
-      } else if (h.active && h.id === pointerId) {
-        if (isEnd) {
-          const dx = h.startX - h.x;
-          const dy = h.startY - h.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 8) {
-            player.anchored = false;
-            player.vx += dx * PUSH_FORCE;
-            player.vy += dy * PUSH_FORCE - 120;
-          }
-          h.active = false;
-          h.id = null;
-        } else {
-          h.x = clientX;
-          h.y = clientY;
-        }
-      }
-    }
-
-    canvas.addEventListener('pointerdown', e => {
-      const side = e.clientX < width * 0.5 ? 'left' : 'right';
-      updateHandSide(side, e.clientX, e.clientY, true, false, e.pointerId);
+    joyZone.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      input.joyId = e.pointerId;
+      updateStick(e.clientX, e.clientY);
     });
 
-    canvas.addEventListener('pointermove', e => {
-      if (handInput.left.id === e.pointerId) {
-        updateHandSide('left', e.clientX, e.clientY, false, false, e.pointerId);
-      } else if (handInput.right.id === e.pointerId) {
-        updateHandSide('right', e.clientX, e.clientY, false, false, e.pointerId);
+    window.addEventListener('pointermove', e => {
+      if (e.pointerId === input.joyId) {
+        updateStick(e.clientX, e.clientY);
+      } else if (e.pointerId === input.lookId) {
+        const dx = e.clientX - input.lastX;
+        const dy = e.clientY - input.lastY;
+        input.lastX = e.clientX;
+        input.lastY = e.clientY;
+        state.yaw -= dx * 0.0055;
+        state.pitch = Math.max(-0.85, Math.min(0.85, state.pitch - dy * 0.0045));
       }
     });
 
     function releasePointer(e) {
-      if (handInput.left.id === e.pointerId) {
-        updateHandSide('left', e.clientX, e.clientY, false, true, e.pointerId);
-      } else if (handInput.right.id === e.pointerId) {
-        updateHandSide('right', e.clientX, e.clientY, false, true, e.pointerId);
+      if (e.pointerId === input.joyId) resetStick();
+      if (e.pointerId === input.lookId) input.lookId = null;
+    }
+    window.addEventListener('pointerup', releasePointer);
+    window.addEventListener('pointercancel', releasePointer);
+
+    canvas.addEventListener('pointerdown', e => {
+      if (input.lookId === null) {
+        input.lookId = e.pointerId;
+        input.lastX = e.clientX;
+        input.lastY = e.clientY;
+      }
+    });
+
+    // Action buttons (L, R, RUN, CROUCH, JUMP)
+    const btnL = document.getElementById('btn-l');
+    const btnR = document.getElementById('btn-r');
+    const btnRun = document.getElementById('btn-run');
+    const btnCrouch = document.getElementById('btn-crouch');
+    const btnJump = document.getElementById('btn-jump');
+
+    function triggerHandBoost(side, btn) {
+      btn.classList.add('active');
+      if (side === 'L') state.leftSwing = 1;
+      if (side === 'R') state.rightSwing = 1;
+      const fx = -Math.sin(state.yaw);
+      const fz = -Math.cos(state.yaw);
+      const boost = state.running ? 5.2 : 3.4;
+      state.vx += fx * boost;
+      state.vz += fz * boost;
+      if (state.grounded) {
+        state.vy = 2.4;
+        state.grounded = false;
       }
     }
-    canvas.addEventListener('pointerup', releasePointer);
-    canvas.addEventListener('pointercancel', releasePointer);
 
-    function applyKeyboardControls(dt) {
-      const moveSpeed = 520;
-      if (keys.has('a') || keys.has('arrowleft')) player.vx -= moveSpeed * dt * 2.4;
-      if (keys.has('d') || keys.has('arrowright')) player.vx += moveSpeed * dt * 2.4;
-      if ((keys.has('w') || keys.has('arrowup') || keys.has(' ')) && player.anchored) {
-        player.anchored = false;
-        player.vy = -560;
+    btnL.addEventListener('pointerdown', e => { e.stopPropagation(); triggerHandBoost('L', btnL); });
+    btnL.addEventListener('pointerup', () => btnL.classList.remove('active'));
+    btnL.addEventListener('pointercancel', () => btnL.classList.remove('active'));
+
+    btnR.addEventListener('pointerdown', e => { e.stopPropagation(); triggerHandBoost('R', btnR); });
+    btnR.addEventListener('pointerup', () => btnR.classList.remove('active'));
+    btnR.addEventListener('pointercancel', () => btnR.classList.remove('active'));
+
+    btnRun.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      state.running = !state.running;
+      btnRun.classList.toggle('active', state.running);
+    });
+
+    btnCrouch.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      state.crouching = !state.crouching;
+      btnCrouch.classList.toggle('active', state.crouching);
+    });
+
+    btnJump.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      btnJump.classList.add('active');
+      if (state.grounded) {
+        state.vy = state.running ? 7.4 : 6.2;
+        state.grounded = false;
       }
+    });
+    btnJump.addEventListener('pointerup', () => btnJump.classList.remove('active'));
+    btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active'));
+
+    // Keyboard fallback for desktop testing
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      input.keys.add(k);
+      if (k === 'q') triggerHandBoost('L', btnL);
+      if (k === 'e') triggerHandBoost('R', btnR);
+      if (k === 'shift') {
+        state.running = !state.running;
+        btnRun.classList.toggle('active', state.running);
+      }
+      if (k === 'c') {
+        state.crouching = !state.crouching;
+        btnCrouch.classList.toggle('active', state.crouching);
+      }
+      if (k === ' ' && state.grounded) {
+        state.vy = 6.2;
+        state.grounded = false;
+      }
+    });
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      input.keys.delete(k);
+      if (k === 'q') btnL.classList.remove('active');
+      if (k === 'e') btnR.classList.remove('active');
+    });
+
+    // Facility room props in 3D space (x, y bottom, z, width, height, depth, color)
+    const boxes = [
+      { x: -5.2, y: 0, z: -2.0, w: 1.3, h: 2.8, d: 1.5, color: '#2b4c7e' }, // blue rack
+      { x: -5.2, y: 0, z: -6.5, w: 1.3, h: 2.8, d: 1.5, color: '#2b4c7e' },
+      { x: 4.8, y: 0, z: -5.5, w: 1.8, h: 2.2, d: 1.6, color: '#2d4739' },  // green/dark machine
+      { x: 0.0, y: 0, z: -13.5, w: 4.2, h: 1.5, d: 1.2, color: '#2b2d31' }  // fan art display wall block
+    ];
+
+    function project(wx, wy, wz) {
+      const dx = wx - state.x;
+      const dy = wy - (state.y + state.eyeHeight);
+      const dz = wz - state.z;
+
+      const cosY = Math.cos(state.yaw);
+      const sinY = Math.sin(state.yaw);
+      const rx = dx * cosY - dz * sinY;
+      const rz = dx * sinY + dz * cosY;
+
+      const cosP = Math.cos(state.pitch);
+      const sinP = Math.sin(state.pitch);
+      const ry = dy * cosP - rz * sinP;
+      const finalZ = dy * sinP + rz * cosP;
+
+      if (finalZ >= -0.2) return null;
+      const fov = Math.min(w, h) * 0.85;
+      const scale = fov / (-finalZ);
+      return {
+        x: w * 0.5 + rx * scale,
+        y: h * 0.5 - ry * scale,
+        scale,
+        z: -finalZ
+      };
     }
 
-    function checkGrab(worldX, worldY) {
-      for (const p of platforms) {
-        const closestX = Math.max(p.x, Math.min(worldX, p.x + p.w));
-        const closestY = Math.max(p.y, Math.min(worldY, p.y + p.h));
-        const dist = Math.hypot(worldX - closestX, worldY - closestY);
-        if (dist < 22) {
-          player.anchored = true;
-          player.anchorX = closestX;
-          player.anchorY = closestY;
-          player.vx *= 0.25;
-          player.vy = 0;
-          return true;
-        }
-      }
-      return false;
+    function drawBox3D(b) {
+      const corners = [
+        [b.x - b.w / 2, b.y, b.z - b.d / 2],
+        [b.x + b.w / 2, b.y, b.z - b.d / 2],
+        [b.x + b.w / 2, b.y, b.z + b.d / 2],
+        [b.x - b.w / 2, b.y, b.z + b.d / 2],
+        [b.x - b.w / 2, b.y + b.h, b.z - b.d / 2],
+        [b.x + b.w / 2, b.y + b.h, b.z - b.d / 2],
+        [b.x + b.w / 2, b.y + b.h, b.z + b.d / 2],
+        [b.x - b.w / 2, b.y + b.h, b.z + b.d / 2]
+      ].map(p => project(p[0], p[1], p[2]));
+
+      if (corners.some(c => !c)) return;
+
+      const faces = [
+        [0, 1, 5, 4, '#24272c'],
+        [2, 3, 7, 6, '#1c1e22'],
+        [0, 3, 7, 4, b.color],
+        [1, 2, 6, 5, b.color],
+        [4, 5, 6, 7, '#4c525c']
+      ];
+
+      faces.forEach(([a, bIdx, cIdx, dIdx, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(corners[a].x, corners[a].y);
+        ctx.lineTo(corners[bIdx].x, corners[bIdx].y);
+        ctx.lineTo(corners[cIdx].x, corners[cIdx].y);
+        ctx.lineTo(corners[dIdx].x, corners[dIdx].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
     }
 
-    let cameraY = 0;
+    function drawMonsterHand(isRight) {
+      const swing = isRight ? state.rightSwing : state.leftSwing;
+      const bobX = Math.cos(state.bobPhase) * 8;
+      const bobY = Math.abs(Math.sin(state.bobPhase)) * 10;
+
+      const baseX = isRight ? w * 0.78 + bobX * 0.5 : w * 0.22 - bobX * 0.5;
+      const baseY = h * 0.84 + bobY - swing * 68;
+      const scale = 1 + swing * 0.16;
+
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.scale(isRight ? scale : -scale, scale);
+
+      // Forearm
+      ctx.fillStyle = '#2d6a27';
+      ctx.beginPath();
+      ctx.roundRect(-24, 18, 48, 95, 18);
+      ctx.fill();
+
+      // Palm
+      ctx.fillStyle = '#3b8233';
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 34, 28, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4 monster fingers
+      const fingers = [
+        { x: -24, y: -12, ang: -0.35, len: 28 },
+        { x: -8, y: -18, ang: -0.12, len: 32 },
+        { x: 10, y: -16, ang: 0.12, len: 31 },
+        { x: 26, y: -8, ang: 0.34, len: 25 }
+      ];
+      fingers.forEach(f => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.ang - swing * 0.25);
+        ctx.fillStyle = '#34772d';
+        ctx.beginPath();
+        ctx.roundRect(-7, -f.len, 14, f.len + 6, 7);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
     let lastTime = performance.now();
-    resetWorld();
-
-    function step(now) {
+    function loop(now) {
       const dt = Math.min(0.033, (now - lastTime) / 1000);
       lastTime = now;
 
-      applyKeyboardControls(dt);
+      if (input.keys.has('arrowleft')) state.yaw += 1.8 * dt;
+      if (input.keys.has('arrowright')) state.yaw -= 1.8 * dt;
 
-      // Drag steering while holding touch
-      for (const side of ['left', 'right']) {
-        const h = handInput[side];
-        if (h.active) {
-          const pullX = (h.startX - h.x) * 3.8;
-          const pullY = (h.startY - h.y) * 3.8;
-          player.vx += pullX * dt;
-          player.vy += pullY * dt;
-          const handWorldX = player.x + (side === 'left' ? -26 : 26) + Math.max(-ARM_REACH, Math.min(ARM_REACH, (h.x - h.startX) * 0.7));
-          const handWorldY = player.y + Math.max(-ARM_REACH, Math.min(ARM_REACH, (h.y - h.startY) * 0.7));
-          checkGrab(handWorldX, handWorldY);
+      let moveX = input.joyX;
+      let moveZ = input.joyY;
+      if (input.keys.has('w') || input.keys.has('arrowup')) moveZ -= 1;
+      if (input.keys.has('s') || input.keys.has('arrowdown')) moveZ += 1;
+      if (input.keys.has('a')) moveX -= 1;
+      if (input.keys.has('d')) moveX += 1;
+
+      const len = Math.hypot(moveX, moveZ);
+      if (len > 1) {
+        moveX /= len;
+        moveZ /= len;
+      }
+
+      const speed = state.crouching ? 2.4 : state.running ? 7.2 : 4.2;
+      const forwardX = -Math.sin(state.yaw);
+      const forwardZ = -Math.cos(state.yaw);
+      const rightX = Math.cos(state.yaw);
+      const rightZ = -Math.sin(state.yaw);
+
+      const wishX = (rightX * moveX - forwardX * moveZ) * speed;
+      const wishZ = (rightZ * moveX - forwardZ * moveZ) * speed;
+
+      state.vx += (wishX - state.vx) * Math.min(1, dt * 10);
+      state.vz += (wishZ - state.vz) * Math.min(1, dt * 10);
+
+      if (!state.grounded) {
+        state.vy -= 18 * dt;
+      }
+
+      state.x += state.vx * dt;
+      state.y += state.vy * dt;
+      state.z += state.vz * dt;
+
+      // Room boundaries
+      state.x = Math.max(-6.8, Math.min(6.8, state.x));
+      state.z = Math.max(-14.5, Math.min(4.5, state.z));
+
+      if (state.y <= 0) {
+        state.y = 0;
+        state.vy = 0;
+        state.grounded = true;
+      }
+
+      const targetEye = state.crouching ? 1.05 : 1.7;
+      state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
+
+      const horizSpeed = Math.hypot(state.vx, state.vz);
+      if (horizSpeed > 0.2 && state.grounded) {
+        state.bobPhase += dt * horizSpeed * 2.2;
+      }
+
+      state.leftSwing = Math.max(0, state.leftSwing - dt * 3.8);
+      state.rightSwing = Math.max(0, state.rightSwing - dt * 3.8);
+
+      // Render ceiling, concrete floor & wall horizon
+      const horizonY = h * 0.5 + Math.sin(state.pitch) * h * 0.65;
+
+      const ceilGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      ceilGrad.addColorStop(0, '#5a5e63');
+      ceilGrad.addColorStop(1, '#8c9096');
+      ctx.fillStyle = ceilGrad;
+      ctx.fillRect(0, 0, w, Math.max(0, horizonY));
+
+      const floorGrad = ctx.createLinearGradient(0, Math.max(0, horizonY), 0, h);
+      floorGrad.addColorStop(0, '#78756e');
+      floorGrad.addColorStop(1, '#4f4c46');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, Math.max(0, horizonY), w, h);
+
+      // Overhead light panels
+      [-6, -11].forEach(lz => {
+        const p = project(0, 3.8, lz);
+        if (p) {
+          ctx.fillStyle = '#f5f7fa';
+          ctx.fillRect(p.x - 42 * p.scale * 0.25, p.y - 8 * p.scale * 0.25, 84 * p.scale * 0.25, 16 * p.scale * 0.25);
         }
-      }
+      });
 
-      if (!player.anchored) {
-        player.vy += GRAVITY * dt;
-        player.vx *= Math.pow(0.45, dt);
-        player.x += player.vx * dt;
-        player.y += player.vy * dt;
-      } else {
-        // Gentle pendulum / pull toward anchor
-        const dx = player.anchorX - player.x;
-        const dy = (player.anchorY + 34) - player.y;
-        player.x += dx * Math.min(1, dt * 9);
-        player.y += dy * Math.min(1, dt * 9);
-      }
+      // Draw props sorted back-to-front
+      const sortedBoxes = [...boxes].sort((a, b) => {
+        const da = Math.hypot(a.x - state.x, a.z - state.z);
+        const db = Math.hypot(b.x - state.x, b.z - state.z);
+        return db - da;
+      });
+      sortedBoxes.forEach(drawBox3D);
 
-      // Screen horizontal bounds
-      if (player.x < player.radius) {
-        player.x = player.radius;
-        player.vx = Math.abs(player.vx) * 0.4;
-      } else if (player.x > width - player.radius) {
-        player.x = width - player.radius;
-        player.vx = -Math.abs(player.vx) * 0.4;
-      }
+      // Green monster hands
+      drawMonsterHand(false);
+      drawMonsterHand(true);
 
-      // Top-of-platform landing
-      if (!player.anchored && player.vy > 0) {
-        for (const p of platforms) {
-          const withinX = player.x + player.radius * 0.6 > p.x && player.x - player.radius * 0.6 < p.x + p.w;
-          const prevBottom = player.y - player.vy * dt + player.radius;
-          const currBottom = player.y + player.radius;
-          if (withinX && prevBottom <= p.y + 8 && currBottom >= p.y) {
-            player.y = p.y - player.radius;
-            player.vy = 0;
-            player.vx *= 0.82;
-            break;
-          }
-        }
-      }
-
-      // Collect bananas
-      for (const b of bananas) {
-        if (!b.collected && Math.hypot(player.x - b.x, player.y - b.y) < player.radius + b.r + 8) {
-          b.collected = true;
-          player.bananas += 1;
-        }
-      }
-
-      // Camera tracks upward climb
-      const desiredCamY = Math.min(cameraY, player.y - height * 0.52);
-      cameraY += (desiredCamY - cameraY) * Math.min(1, dt * 7);
-      generateUpTo(cameraY - 900);
-
-      // Reset if falling below camera view
-      if (player.y - cameraY > height + 120) {
-        cameraY = 0;
-        resetWorld();
-      }
-
-      const meters = Math.max(0, Math.floor((player.startY - player.y) / 35));
-      if (meters > bestMeters) {
-        bestMeters = meters;
-        localStorage.setItem(STORAGE_KEY, String(bestMeters));
-        bestEl.textContent = `Best: ${bestMeters}m`;
-      }
-      scoreEl.textContent = `Height: ${meters}m | Bananas: ${player.bananas}`;
-
-      // Draw scene
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, '#294b34');
-      grad.addColorStop(1, '#588c56');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.save();
-      ctx.translate(0, -cameraY);
-
-      // Platforms
-      for (const p of platforms) {
-        ctx.fillStyle = '#5c3d28';
-        ctx.beginPath();
-        ctx.roundRect(p.x, p.y, p.w, p.h, 8);
-        ctx.fill();
-
-        ctx.fillStyle = '#6ec259';
-        ctx.beginPath();
-        ctx.roundRect(p.x, p.y, p.w, 7, [8, 8, 2, 2]);
-        ctx.fill();
-      }
-
-      // Bananas
-      for (const b of bananas) {
-        if (b.collected) continue;
-        ctx.fillStyle = '#ffd43b';
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0.2, Math.PI * 1.4);
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = '#f59f00';
-        ctx.stroke();
-        ctx.fill();
-      }
-
-      // Gorilla arms & body
-      ctx.strokeStyle = '#3b281c';
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-
-      const leftHandX = player.anchored && handInput.left.active ? player.anchorX : player.x - 34 + (player.vx * 0.04);
-      const leftHandY = player.anchored && handInput.left.active ? player.anchorY : player.y + 12;
-      const rightHandX = player.anchored && handInput.right.active ? player.anchorX : player.x + 34 + (player.vx * 0.04);
-      const rightHandY = player.anchored && handInput.right.active ? player.anchorY : player.y + 12;
-
-      ctx.beginPath();
-      ctx.moveTo(player.x - 14, player.y - 2);
-      ctx.lineTo(leftHandX, leftHandY);
-      ctx.moveTo(player.x + 14, player.y - 2);
-      ctx.lineTo(rightHandX, rightHandY);
-      ctx.stroke();
-
-      // Hands
-      ctx.fillStyle = '#241710';
-      ctx.beginPath();
-      ctx.arc(leftHandX, leftHandY, 9, 0, Math.PI * 2);
-      ctx.arc(rightHandX, rightHandY, 9, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Body / Head
-      ctx.fillStyle = '#3b281c';
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Face patch & eyes
-      ctx.fillStyle = '#7c5840';
-      ctx.beginPath();
-      ctx.ellipse(player.x, player.y + 3, 14, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(player.x - 6, player.y - 1, 3.5, 0, Math.PI * 2);
-      ctx.arc(player.x + 6, player.y - 1, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-
-      // Touch drag indicators in screen space
-      for (const side of ['left', 'right']) {
-        const h = handInput[side];
-        if (h.active) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(h.startX, h.startY, 26, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(h.startX, h.startY);
-          ctx.lineTo(h.x, h.y);
-          ctx.stroke();
-
-          ctx.fillStyle = 'rgba(255, 224, 102, 0.85)';
-          ctx.beginPath();
-          ctx.arc(h.x, h.y, 12, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      requestAnimationFrame(step);
+      requestAnimationFrame(loop);
     }
 
-    requestAnimationFrame(step);
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
