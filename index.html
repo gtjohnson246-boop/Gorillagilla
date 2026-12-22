@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Facility Monster Mobile - Realistic</title>
+  <title>LILLA — Facility Showcase</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,14 +17,69 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #141619;
-      font-family: system-ui, -apple-system, sans-serif;
+      background: #050608;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #f4f6f8;
     }
     canvas {
       display: block;
       width: 100%;
       height: 100%;
     }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #040507;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      transition: opacity 0.35s ease;
+    }
+    #loading-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loader-title {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: #46c8ff;
+      text-shadow: 0 0 18px rgba(70, 200, 255, 0.55);
+      margin-top: 10px;
+    }
+    #loader-status {
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #d6e4f0;
+      margin-top: 6px;
+    }
+    #loader-bar-wrap {
+      width: 240px;
+      height: 14px;
+      border: 2px solid #46c8ff;
+      padding: 2px;
+      margin-top: 12px;
+      background: #0a1016;
+    }
+    #loader-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #46c8ff;
+      transition: width 0.08s linear;
+    }
+    #loader-build {
+      position: fixed;
+      bottom: 20px;
+      font-size: 11px;
+      color: #7c8794;
+      letter-spacing: 1px;
+    }
+
+    /* Crosshair & Prompts */
     #crosshair {
       position: fixed;
       left: 50%;
@@ -32,48 +87,179 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 10;
     }
-    #hud-tip {
+    #use-pc-btn {
       position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(14, 17, 20, 0.65);
-      color: #d8e2dc;
-      font-size: 12px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      pointer-events: none;
-      z-index: 10;
-      letter-spacing: 0.3px;
+      left: 24px;
+      top: 44%;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(20, 23, 28, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      z-index: 20;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     }
+    #use-pc-btn .badge {
+      background: #e8ecef;
+      color: #14171c;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 5px;
+    }
+    #use-pc-btn .pc-sub {
+      font-size: 11px;
+      color: #9fb0c2;
+    }
+
+    /* Computer Close-Up Overlay */
+    #pc-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+    }
+    #pc-overlay.open {
+      display: flex;
+    }
+    #crt-monitor {
+      width: min(86vw, 440px);
+      background: #c8ccd0;
+      border: 4px solid #7d8288;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+    }
+    #crt-screen {
+      background: #090d10;
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 210px;
+      color: #8ce99a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 2px solid #2b3036;
+    }
+    .gilla-hdr {
+      text-align: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 1px;
+    }
+    .gilla-code {
+      text-align: center;
+      margin: 6px 0;
+    }
+    .gilla-code span {
+      display: block;
+      font-size: 10px;
+      color: #adb5bd;
+    }
+    .gilla-code strong {
+      font-size: 20px;
+      color: #ffd43b;
+      letter-spacing: 2px;
+    }
+    .gilla-menu {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 10px;
+      margin-top: 6px;
+    }
+    .gilla-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #ced4da;
+    }
+    .gilla-btn {
+      background: #182028;
+      border: 1px solid #495057;
+      color: #e9ecef;
+      padding: 4px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+    .gilla-right {
+      text-align: right;
+      line-height: 1.35;
+      color: #74c0fc;
+    }
+    #toy-keyboard {
+      margin-top: 12px;
+      width: min(92vw, 480px);
+      background: #1f2328;
+      border-radius: 10px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      border: 2px solid #343a40;
+    }
+    .keycap {
+      background: #d8dde3;
+      color: #181b20;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 8px 2px;
+      text-align: center;
+      border-radius: 4px;
+      box-shadow: 0 2px 0 #7a828c;
+    }
+    .keycap.pressed {
+      transform: translateY(2px);
+      background: #74c0fc;
+      box-shadow: none;
+    }
+    #pc-exit-hint {
+      margin-top: 14px;
+      background: rgba(25, 29, 36, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #f1f3f5;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    /* Mobile Controls */
     #joy-zone {
       position: fixed;
       left: 24px;
       bottom: 24px;
-      width: 124px;
-      height: 124px;
+      width: 120px;
+      height: 120px;
       border-radius: 50%;
-      background: rgba(20, 22, 26, 0.45);
+      background: rgba(24, 26, 30, 0.48);
       border: 2px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(4px);
       z-index: 15;
     }
     #joy-knob {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #ffffff, #cfd4dc);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      background: rgba(235, 238, 242, 0.82);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -84,24 +270,23 @@
       width: 196px;
       height: 164px;
       z-index: 15;
+      font-family: system-ui, -apple-system, sans-serif;
     }
     .ctrl-btn {
       position: absolute;
       border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.24);
-      background: rgba(20, 22, 26, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(24, 26, 30, 0.68);
       color: #f4f6f8;
       font-weight: 800;
       font-size: 13px;
-      letter-spacing: 0.4px;
       display: flex;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(4px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     }
     .ctrl-btn.active {
-      background: rgba(66, 153, 225, 0.85);
+      background: rgba(66, 153, 225, 0.88);
       border-color: #ffffff;
       transform: scale(0.95);
     }
@@ -113,7 +298,54 @@
   </style>
 </head>
 <body>
-  <div id="hud-tip">Drag screen to look • Move to explore the room</div>
+  <!-- Retro Loading Screen -->
+  <div id="loading-screen">
+    <canvas id="loader-face" width="160" height="150"></canvas>
+    <div id="loader-title">LILLA</div>
+    <div id="loader-status">LOADING 0%</div>
+    <div id="loader-bar-wrap">
+      <div id="loader-bar-fill"></div>
+    </div>
+    <div id="loader-build">v54 build 459981</div>
+  </div>
+
+  <!-- Computer Interaction Overlay -->
+  <div id="pc-overlay">
+    <div id="crt-monitor">
+      <div id="crt-screen">
+        <div>
+          <div class="gilla-hdr">GillaOS</div>
+          <div class="gilla-code">
+            <span>Current Room</span>
+            <strong id="room-code">58064F</strong>
+          </div>
+          <div class="gilla-menu">
+            <div class="gilla-left">
+              <button class="gilla-btn" id="pc-new-code">NEW CODE</button>
+              <button class="gilla-btn" id="pc-color-btn">COLOR: GREEN</button>
+              <button class="gilla-btn" id="pc-mode-btn">MODE: CASUAL</button>
+            </div>
+            <div class="gilla-right">
+              <div>Lobby: Forest Public</div>
+              <div>Players: 4/12</div>
+              <div id="pc-log">&gt; READY</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="toy-keyboard"></div>
+    <div id="pc-exit-hint">Tap the keys. Tap here to leave</div>
+  </div>
+
+  <button id="use-pc-btn">
+    <span class="badge">TAP</span>
+    <span>
+      <div style="font-weight:700;font-size:13px;">Use computer</div>
+      <div class="pc-sub">GillaOS</div>
+    </span>
+  </button>
+
   <div id="crosshair"></div>
 
   <div id="joy-zone">
@@ -131,6 +363,135 @@
   <canvas id="view"></canvas>
 
   <script>
+    // Draw retro pixelated monkey face on loading screen
+    (function drawPixelMonkey() {
+      const lc = document.getElementById('loader-face');
+      const lctx = lc.getContext('2d');
+      lctx.fillStyle = '#e86f2c';
+      lctx.beginPath();
+      lctx.arc(80, 82, 54, 0, Math.PI * 2);
+      lctx.fill();
+
+      // Face mask
+      lctx.fillStyle = '#f5c79f';
+      lctx.beginPath();
+      lctx.ellipse(80, 92, 36, 30, 0, 0, Math.PI * 2);
+      lctx.fill();
+
+      // Eyes
+      lctx.fillStyle = '#ffffff';
+      lctx.beginPath();
+      lctx.arc(64, 78, 12, 0, Math.PI * 2);
+      lctx.arc(96, 78, 12, 0, Math.PI * 2);
+      lctx.fill();
+
+      lctx.fillStyle = '#111317';
+      lctx.beginPath();
+      lctx.arc(66, 78, 5, 0, Math.PI * 2);
+      lctx.arc(94, 78, 5, 0, Math.PI * 2);
+      lctx.fill();
+
+      // Mouth line
+      lctx.strokeStyle = '#3b281c';
+      lctx.lineWidth = 4;
+      lctx.beginPath();
+      lctx.moveTo(62, 104);
+      lctx.lineTo(98, 104);
+      lctx.stroke();
+
+      // Pixelation pass
+      const block = 5;
+      for (let y = 0; y < lc.height; y += block) {
+        for (let x = 0; x < lc.width; x += block) {
+          const d = lctx.getImageData(x + 2, y + 2, 1, 1).data;
+          if (d[3] > 20) {
+            lctx.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`;
+            lctx.fillRect(x, y, block - 1, block - 1);
+          } else {
+            lctx.clearRect(x, y, block, block);
+          }
+        }
+      }
+    })();
+
+    // Animate loading bar into room
+    const loaderEl = document.getElementById('loading-screen');
+    const loaderStatus = document.getElementById('loader-status');
+    const loaderBar = document.getElementById('loader-bar-fill');
+    let loadPct = 0;
+    const loadTimer = setInterval(() => {
+      loadPct = Math.min(100, loadPct + 10);
+      loaderBar.style.width = loadPct + '%';
+      loaderStatus.textContent = `LOADING ${loadPct}%`;
+      if (loadPct >= 100) {
+        clearInterval(loadTimer);
+        setTimeout(() => loaderEl.classList.add('hidden'), 220);
+      }
+    }, 110);
+
+    // Build interactive toy keyboard keys
+    const kbEl = document.getElementById('toy-keyboard');
+    const pcLog = document.getElementById('pc-log');
+    const roomCodeEl = document.getElementById('room-code');
+    const keyLabels = 'QWERTYUIOPASDFGHJKLZXCVBNM1234567890'.split('');
+    keyLabels.forEach(ch => {
+      const k = document.createElement('div');
+      k.className = 'keycap';
+      k.textContent = ch;
+      k.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        k.classList.add('pressed');
+        pcLog.textContent = `> KEY [${ch}]`;
+      });
+      const releaseK = () => k.classList.remove('pressed');
+      k.addEventListener('pointerup', releaseK);
+      k.addEventListener('pointercancel', releaseK);
+      k.addEventListener('pointerleave', releaseK);
+      kbEl.appendChild(k);
+    });
+
+    const pcOverlay = document.getElementById('pc-overlay');
+    const usePcBtn = document.getElementById('use-pc-btn');
+    const pcExitHint = document.getElementById('pc-exit-hint');
+
+    let handColorIndex = 0;
+    const handPalettes = [
+      { name: 'GREEN', light: '#4a9940', mid: '#2d6a27', dark: '#1d4419' },
+      { name: 'BLUE', light: '#4589d6', mid: '#285da1', dark: '#193b69' },
+      { name: 'PURPLE', light: '#9558d6', mid: '#68359e', dark: '#422066' }
+    ];
+    document.getElementById('pc-color-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      handColorIndex = (handColorIndex + 1) % handPalettes.length;
+      e.target.textContent = `COLOR: ${handPalettes[handColorIndex].name}`;
+      pcLog.textContent = `> COLOR ${handPalettes[handColorIndex].name}`;
+    });
+
+    const modes = ['CASUAL', 'INFECTION', 'HUNT'];
+    let modeIdx = 0;
+    document.getElementById('pc-mode-btn').addEventListener('click', e => {
+      e.stopPropagation();
+      modeIdx = (modeIdx + 1) % modes.length;
+      e.target.textContent = `MODE: ${modes[modeIdx]}`;
+      pcLog.textContent = `> MODE ${modes[modeIdx]}`;
+    });
+
+    document.getElementById('pc-new-code').addEventListener('click', e => {
+      e.stopPropagation();
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      roomCodeEl.textContent = code;
+      pcLog.textContent = `> CODE ${code}`;
+    });
+
+    pcExitHint.addEventListener('click', () => pcOverlay.classList.remove('open'));
+    usePcBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      pcOverlay.classList.add('open');
+    });
+
+    // Main 3D Canvas Engine
     const canvas = document.getElementById('view');
     const ctx = canvas.getContext('2d');
     const joyZone = document.getElementById('joy-zone');
@@ -148,17 +509,16 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // Spawn inside the room facing the computer desk
     const state = {
       x: 0.0,
       y: 0.0,
-      z: -1.6,
+      z: -1.8,
       vx: 0,
       vy: 0,
       vz: 0,
       yaw: 0,
-      pitch: -0.06,
-      eyeHeight: 1.72,
+      pitch: -0.05,
+      eyeHeight: 1.7,
       crouching: false,
       running: false,
       grounded: true,
@@ -177,10 +537,8 @@
       keys: new Set()
     };
 
-    // Room bounds
-    const ROOM = { minX: -5.2, maxX: 5.2, minZ: -7.5, maxZ: 2.5, height: 3.6 };
+    const ROOM = { minX: -6.5, maxX: 8.5, minZ: -13.0, maxZ: 3.0, height: 3.8 };
 
-    // Virtual joystick
     function updateStick(clientX, clientY) {
       const rect = joyZone.getBoundingClientRect();
       const cx = rect.left + rect.width * 0.5;
@@ -212,6 +570,7 @@
     });
 
     window.addEventListener('pointermove', e => {
+      if (pcOverlay.classList.contains('open')) return;
       if (e.pointerId === input.joyId) {
         updateStick(e.clientX, e.clientY);
       } else if (e.pointerId === input.lookId) {
@@ -232,6 +591,7 @@
     window.addEventListener('pointercancel', releasePointer);
 
     canvas.addEventListener('pointerdown', e => {
+      if (pcOverlay.classList.contains('open')) return;
       if (input.lookId === null) {
         input.lookId = e.pointerId;
         input.lastX = e.clientX;
@@ -239,7 +599,6 @@
       }
     });
 
-    // Buttons
     const btnL = document.getElementById('btn-l');
     const btnR = document.getElementById('btn-r');
     const btnRun = document.getElementById('btn-run');
@@ -292,10 +651,13 @@
     btnJump.addEventListener('pointerup', () => btnJump.classList.remove('active'));
     btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active'));
 
-    // Keyboard fallback
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
       input.keys.add(k);
+      if (k === 'f' && usePcBtn.style.display !== 'none') {
+        pcOverlay.classList.toggle('open');
+      }
+      if (k === 'escape') pcOverlay.classList.remove('open');
       if (k === 'q') triggerHandBoost('L', btnL);
       if (k === 'e') triggerHandBoost('R', btnR);
       if (k === 'shift') {
@@ -318,35 +680,33 @@
       if (k === 'e') btnR.classList.remove('active');
     });
 
-    // 3D Furniture & Computer Props
+    // Room props & landmarks from showcase
     const props = [
-      // Desk tabletop + legs
-      { x: 0.0, y: 0.82, z: -5.2, w: 2.8, h: 0.09, d: 1.15, colors: ['#4a3728', '#3c2c20', '#5e4634', '#4e3a2b', '#6d533d'] },
-      { x: -1.25, y: 0.0, z: -5.6, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
-      { x: 1.25, y: 0.0, z: -5.6, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
-      { x: -1.25, y: 0.0, z: -4.8, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
-      { x: 1.25, y: 0.0, z: -4.8, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
+      // Starting room desk & GillaOS computer
+      { x: 0.0, y: 0.82, z: -4.6, w: 2.6, h: 0.09, d: 1.1, colors: ['#4a3728', '#3a2a1e', '#5d4533', '#4b3829', '#6e533e'] },
+      { x: -1.15, y: 0.0, z: -5.0, w: 0.14, h: 0.82, d: 0.14, colors: ['#24272c', '#1a1c20', '#2c3037', '#22252a', '#353a42'] },
+      { x: 1.15, y: 0.0, z: -5.0, w: 0.14, h: 0.82, d: 0.14, colors: ['#24272c', '#1a1c20', '#2c3037', '#22252a', '#353a42'] },
+      { x: -1.15, y: 0.0, z: -4.2, w: 0.14, h: 0.82, d: 0.14, colors: ['#24272c', '#1a1c20', '#2c3037', '#22252a', '#353a42'] },
+      { x: 1.15, y: 0.0, z: -4.2, w: 0.14, h: 0.82, d: 0.14, colors: ['#24272c', '#1a1c20', '#2c3037', '#22252a', '#353a42'] },
+      { x: 0.05, y: 1.12, z: -4.75, w: 1.05, h: 0.66, d: 0.1, colors: ['#c2c6cc', '#191c20', '#9ea3ab', '#9ea3ab', '#d4d8de'], type: 'gilla_pc' },
+      { x: 0.05, y: 0.91, z: -4.35, w: 0.62, h: 0.04, d: 0.24, colors: ['#d8dde3', '#1c1f24', '#aeb5bd', '#aeb5bd', '#eef2f6'] },
+      { x: -0.95, y: 0.91, z: -4.55, w: 0.65, h: 0.42, d: 0.12, colors: ['#14171c', '#0d0f12', '#262b33', '#262b33', '#343a44'], type: 'cam_prop' },
 
-      // PC Tower
-      { x: 1.0, y: 0.91, z: -5.25, w: 0.34, h: 0.68, d: 0.62, colors: ['#1b1e23', '#121418', '#252930', '#1e2126', '#2c313a'], type: 'tower' },
+      // Left storage shelf & barrels
+      { x: -5.2, y: 0.0, z: -7.5, w: 1.3, h: 2.7, d: 2.2, colors: ['#262c36', '#1b2028', '#313946', '#2a313d', '#3e4757'] },
+      { x: -4.2, y: 0.0, z: -8.6, w: 0.72, h: 0.92, d: 0.72, colors: ['#6e3429', '#4f241c', '#5e2c23', '#5e2c23', '#7d3d31'] },
+      { x: -4.2, y: 0.0, z: -9.5, w: 0.72, h: 0.92, d: 0.72, colors: ['#243f66', '#192d4a', '#1e3557', '#1e3557', '#2e5080'] },
 
-      // Monitor Stand & Bezel
-      { x: -0.08, y: 0.91, z: -5.35, w: 0.38, h: 0.04, d: 0.28, colors: ['#1d2024', '#16181c', '#23272c', '#202328', '#2b3036'] },
-      { x: -0.08, y: 0.95, z: -5.42, w: 0.1, h: 0.22, d: 0.08, colors: ['#1d2024', '#16181c', '#23272c', '#202328', '#2b3036'] },
-      { x: -0.08, y: 1.12, z: -5.4, w: 1.12, h: 0.68, d: 0.08, colors: ['#15181c', '#101215', '#1d2126', '#181b20', '#242930'], type: 'monitor' },
+      // "BE THE MONSTER" pedestal in adjacent bay
+      { x: -2.2, y: 0.0, z: -10.5, w: 2.4, h: 0.55, d: 2.4, colors: ['#2b2e34', '#1d2024', '#353940', '#353940', '#464b54'], type: 'monster_pedestal' },
 
-      // Keyboard & Mouse
-      { x: -0.08, y: 0.91, z: -4.92, w: 0.56, h: 0.035, d: 0.22, colors: ['#23272d', '#191c21', '#2c3138', '#262b32', '#333942'], type: 'keyboard' },
-      { x: 0.38, y: 0.91, z: -4.92, w: 0.1, h: 0.04, d: 0.14, colors: ['#2b3038', '#1d2026', '#333942', '#262b32', '#424954'] },
+      // VIP suit figure on gold pile in hall
+      { x: 4.8, y: 0.0, z: -8.2, w: 2.6, h: 0.42, d: 2.6, colors: ['#c99718', '#99710e', '#b38512', '#b38512', '#e8b627'], type: 'vip_figure' }
+    ];
 
-      // Office Chair
-      { x: -0.1, y: 0.0, z: -3.9, w: 0.12, h: 0.48, d: 0.12, colors: ['#22252a', '#181a1e', '#2c3037', '#24272c', '#363b42'] },
-      { x: -0.1, y: 0.48, z: -3.9, w: 0.66, h: 0.1, d: 0.62, colors: ['#242c38', '#1b222c', '#2f3a4a', '#262f3d', '#3a4759'] },
-      { x: -0.1, y: 0.58, z: -3.62, w: 0.62, h: 0.66, d: 0.1, colors: ['#242c38', '#1b222c', '#2f3a4a', '#262f3d', '#3a4759'] },
-
-      // Left Server Rack & Right Storage Cabinet
-      { x: -4.3, y: 0.0, z: -4.8, w: 1.2, h: 2.55, d: 1.35, colors: ['#202630', '#161a21', '#29313d', '#222933', '#333c4a'], type: 'rack' },
-      { x: 4.3, y: 0.0, z: -5.2, w: 1.25, h: 2.0, d: 0.95, colors: ['#383e42', '#2b3033', '#444b50', '#3d4347', '#525a60'] }
+    const sconces = [
+      { x: 2.5, y: 2.1, z: -9.2 },
+      { x: 5.8, y: 2.1, z: -5.2 }
     ];
 
     function project(wx, wy, wz) {
@@ -394,102 +754,83 @@
       return p;
     }
 
-    function drawRoomShell() {
+    function drawRoom() {
       const { minX, maxX, minZ, maxZ, height } = ROOM;
 
-      // Floor base
-      drawQuad(
-        [[minX, 0, minZ], [maxX, 0, minZ], [maxX, 0, maxZ], [minX, 0, maxZ]],
-        '#46494e'
-      );
+      // Floor
+      drawQuad([[minX, 0, minZ], [maxX, 0, minZ], [maxX, 0, maxZ], [minX, 0, maxZ]], '#5c5953');
 
-      // Subtle tile grid on floor for realism
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-      ctx.lineWidth = 1;
-      for (let gx = minX; gx <= maxX; gx += 1.3) {
+      // Subtle floor slabs
+      ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+      for (let gx = -6; gx <= 8; gx += 2) {
         const a = project(gx, 0.002, minZ);
         const b = project(gx, 0.002, maxZ);
         if (a && b) {
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
-      for (let gz = minZ; gz <= maxZ; gz += 1.25) {
+      for (let gz = -12; gz <= 2; gz += 2) {
         const a = project(minX, 0.002, gz);
         const b = project(maxX, 0.002, gz);
         if (a && b) {
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
       }
 
-      // Walls (back, left, right, front)
-      drawQuad([[minX, 0, minZ], [maxX, 0, minZ], [maxX, height, minZ], [minX, height, minZ]], '#5c6168', 'rgba(0,0,0,0.3)');
-      drawQuad([[minX, 0, maxZ], [minX, 0, minZ], [minX, height, minZ], [minX, height, maxZ]], '#4d5259', 'rgba(0,0,0,0.3)');
-      drawQuad([[maxX, 0, minZ], [maxX, 0, maxZ], [maxX, height, maxZ], [maxX, height, minZ]], '#4d5259', 'rgba(0,0,0,0.3)');
-      drawQuad([[maxX, 0, maxZ], [minX, 0, maxZ], [minX, height, maxZ], [maxX, height, maxZ]], '#464b52', 'rgba(0,0,0,0.3)');
+      // Walls & ceiling
+      drawQuad([[minX, 0, minZ], [maxX, 0, minZ], [maxX, height, minZ], [minX, height, minZ]], '#7b7770', 'rgba(0,0,0,0.25)');
+      drawQuad([[minX, 0, maxZ], [minX, 0, minZ], [minX, height, minZ], [minX, height, maxZ]], '#6e6a63', 'rgba(0,0,0,0.25)');
+      drawQuad([[maxX, 0, minZ], [maxX, 0, maxZ], [maxX, height, maxZ], [maxX, height, minZ]], '#6e6a63', 'rgba(0,0,0,0.25)');
+      drawQuad([[maxX, 0, maxZ], [minX, 0, maxZ], [minX, height, maxZ], [maxX, height, maxZ]], '#625e58', 'rgba(0,0,0,0.25)');
+      drawQuad([[minX, height, maxZ], [maxX, height, maxZ], [maxX, height, minZ], [minX, height, minZ]], '#88857f');
 
-      // Dark baseboard trim
-      const bh = 0.16;
-      drawQuad([[minX, 0, minZ + 0.01], [maxX, 0, minZ + 0.01], [maxX, bh, minZ + 0.01], [minX, bh, minZ + 0.01]], '#2b2f35');
-      drawQuad([[minX + 0.01, 0, maxZ], [minX + 0.01, 0, minZ], [minX + 0.01, bh, minZ], [minX + 0.01, bh, maxZ]], '#25292e');
-      drawQuad([[maxX - 0.01, 0, minZ], [maxX - 0.01, 0, maxZ], [maxX - 0.01, bh, maxZ], [maxX - 0.01, bh, minZ]], '#25292e');
+      // Interior partition wall with doorway
+      drawQuad([[-1.2, 0, -7.2], [1.4, 0, -7.2], [1.4, height, -7.2], [-1.2, height, -7.2]], '#75716a', 'rgba(0,0,0,0.25)');
 
-      // Ceiling
-      drawQuad([[minX, height, maxZ], [maxX, height, maxZ], [maxX, height, minZ], [minX, height, minZ]], '#6e737a');
+      // Ceiling light panels
+      [[-2.5, -4.2], [-2.5, -9.5], [4.5, -6.5]].forEach(([lx, lz]) => {
+        drawQuad([[lx - 0.9, height - 0.03, lz - 0.2], [lx + 0.9, height - 0.03, lz - 0.2], [lx + 0.9, height - 0.03, lz + 0.2], [lx - 0.9, height - 0.03, lz + 0.2]], '#f4f8ff');
+      });
 
-      // Overhead fluorescent light fixtures
-      [-4.6, -1.0].forEach(lz => {
-        const panel = drawQuad(
-          [[-1.1, height - 0.03, lz - 0.2], [1.1, height - 0.03, lz - 0.2], [1.1, height - 0.03, lz + 0.2], [-1.1, height - 0.03, lz + 0.2]],
-          '#f2f7ff'
-        );
-        if (panel) {
-          const cx = (panel[0].x + panel[2].x) * 0.5;
-          const cy = (panel[0].y + panel[2].y) * 0.5;
-          const rad = Math.max(40, Math.abs(panel[1].x - panel[0].x) * 0.9);
-          const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
-          glow.addColorStop(0, 'rgba(220, 238, 255, 0.35)');
-          glow.addColorStop(1, 'rgba(220, 238, 255, 0)');
-          ctx.fillStyle = glow;
+      // Warm wall sconces
+      sconces.forEach(s => {
+        const sp = project(s.x, s.y, s.z);
+        if (sp) {
+          const rad = Math.max(24, sp.scale * 1.4);
+          const g = ctx.createRadialGradient(sp.x, sp.y, 2, sp.x, sp.y, rad);
+          g.addColorStop(0, 'rgba(255, 210, 110, 0.55)');
+          g.addColorStop(1, 'rgba(255, 170, 50, 0)');
+          ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffe082';
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, Math.max(3, sp.scale * 0.06), 0, Math.PI * 2);
           ctx.fill();
         }
       });
-
-      // Soft contact shadow under the desk
-      drawQuad(
-        [[-1.55, 0.005, -5.9], [1.55, 0.005, -5.9], [1.55, 0.005, -4.55], [-1.55, 0.005, -4.55]],
-        'rgba(0, 0, 0, 0.28)'
-      );
     }
 
-    function drawBox3D(b, timeSec) {
+    function drawProp(b, t) {
       const x0 = b.x - b.w * 0.5, x1 = b.x + b.w * 0.5;
       const y0 = b.y, y1 = b.y + b.h;
       const z0 = b.z - b.d * 0.5, z1 = b.z + b.d * 0.5;
 
-      const c = [
+      const p = [
         [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
         [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]
-      ];
-
-      const p = c.map(pt => project(pt[0], pt[1], pt[2]));
+      ].map(pt => project(pt[0], pt[1], pt[2]));
       if (p.some(v => !v)) return;
 
       const faces = [
-        [0, 1, 5, 4, b.colors[0]], // back
-        [3, 2, 6, 7, b.colors[1]], // front
-        [0, 3, 7, 4, b.colors[2]], // left
-        [1, 2, 6, 5, b.colors[3]], // right
-        [4, 5, 6, 7, b.colors[4]]  // top
+        [0, 1, 5, 4, b.colors[0]],
+        [3, 2, 6, 7, b.colors[1]],
+        [0, 3, 7, 4, b.colors[2]],
+        [1, 2, 6, 5, b.colors[3]],
+        [4, 5, 6, 7, b.colors[4]]
       ];
-
       faces.forEach(([a, bIdx, cIdx, dIdx, col]) => {
         ctx.fillStyle = col;
         ctx.beginPath();
@@ -499,73 +840,92 @@
         ctx.lineTo(p[dIdx].x, p[dIdx].y);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
         ctx.lineWidth = 1;
         ctx.stroke();
       });
 
-      // Glowing monitor screen with terminal text
-      if (b.type === 'monitor') {
-        const sp = drawQuad(
-          [[x0 + 0.05, y0 + 0.05, z1 + 0.01], [x1 - 0.05, y0 + 0.05, z1 + 0.01], [x1 - 0.05, y1 - 0.05, z1 + 0.01], [x0 + 0.05, y1 - 0.05, z1 + 0.01]],
-          '#0d2838',
-          '#1b6285'
-        );
+      if (b.type === 'gilla_pc') {
+        const sp = drawQuad([[x0 + 0.05, y0 + 0.05, z1 + 0.01], [x1 - 0.05, y0 + 0.05, z1 + 0.01], [x1 - 0.05, y1 - 0.05, z1 + 0.01], [x0 + 0.05, y1 - 0.05, z1 + 0.01]], '#0b1014');
         if (sp) {
           const cx = (sp[0].x + sp[2].x) * 0.5;
           const cy = (sp[0].y + sp[2].y) * 0.5;
           const sw = Math.abs(sp[1].x - sp[0].x);
-          const sh = Math.abs(sp[0].y - sp[3].y);
-
-          // Screen glow
-          const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.max(sw, sh) * 0.95);
-          glow.addColorStop(0, 'rgba(66, 200, 255, 0.28)');
-          glow.addColorStop(1, 'rgba(66, 200, 255, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(cx, cy, Math.max(sw, sh) * 0.95, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (sw > 45) {
-            ctx.fillStyle = '#7de3ff';
-            ctx.font = `700 ${Math.max(8, Math.floor(sw * 0.065))}px ui-monospace, monospace`;
+          if (sw > 30) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `700 ${Math.max(8, Math.floor(sw * 0.11))}px monospace`;
             ctx.textAlign = 'center';
-            ctx.fillText('FACILITY OS v4.2', cx, cy - sh * 0.12);
-            ctx.fillStyle = '#9ef0c8';
-            ctx.font = `500 ${Math.max(7, Math.floor(sw * 0.048))}px ui-monospace, monospace`;
-            const blink = Math.floor(timeSec * 2) % 2 === 0 ? '_' : '';
-            ctx.fillText(`> STATUS: ONLINE ${blink}`, cx, cy + sh * 0.12);
+            ctx.fillText('GillaOS', cx, cy - sw * 0.12);
+            ctx.fillStyle = '#ffd43b';
+            ctx.font = `800 ${Math.max(9, Math.floor(sw * 0.13))}px monospace`;
+            ctx.fillText(roomCodeEl.textContent, cx, cy + sw * 0.08);
           }
         }
       }
 
-      // PC Tower power LED
-      if (b.type === 'tower') {
-        const led = project(b.x - 0.09, y1 - 0.09, z1 + 0.01);
-        if (led) {
-          ctx.fillStyle = '#48e5ff';
+      if (b.type === 'cam_prop') {
+        const sp = drawQuad([[x0 + 0.04, y0 + 0.04, z1 + 0.01], [x1 - 0.04, y0 + 0.04, z1 + 0.01], [x1 - 0.04, y1 - 0.04, z1 + 0.01], [x0 + 0.04, y1 - 0.04, z1 + 0.01]], '#11161d');
+        if (sp) {
+          const cx = (sp[0].x + sp[2].x) * 0.5;
+          const cy = (sp[0].y + sp[2].y) * 0.5;
+          const sw = Math.abs(sp[1].x - sp[0].x);
+          if (sw > 25) {
+            ctx.fillStyle = '#e9ecef';
+            ctx.font = `700 ${Math.max(7, Math.floor(sw * 0.1))}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('COMING SOON', cx, cy);
+          }
+        }
+      }
+
+      if (b.type === 'monster_pedestal') {
+        // Glowing red ring + tall dark monster silhouette
+        drawQuad([[x0 + 0.25, y1 + 0.01, z0 + 0.25], [x1 - 0.25, y1 + 0.01, z0 + 0.25], [x1 - 0.25, y1 + 0.01, z1 - 0.25], [x0 + 0.25, y1 + 0.01, z1 - 0.25]], 'rgba(255, 59, 48, 0.72)');
+        const head = project(b.x, y1 + 1.55 + Math.sin(t * 2.5) * 0.05, b.z);
+        const torso = project(b.x, y1 + 0.95, b.z);
+        if (head && torso) {
+          ctx.fillStyle = '#39434d';
           ctx.beginPath();
-          ctx.arc(led.x, led.y, Math.max(2, led.scale * 0.018), 0, Math.PI * 2);
+          ctx.ellipse(torso.x, torso.y, torso.scale * 0.34, torso.scale * 0.5, 0, 0, Math.PI * 2);
           ctx.fill();
+
+          ctx.fillStyle = '#4c5866';
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, head.scale * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ff5252';
+          ctx.font = `800 ${Math.max(10, Math.floor(head.scale * 0.22))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('BE THE MONSTER', head.x, head.y - head.scale * 0.35);
         }
       }
 
-      // Server rack blinking lights
-      if (b.type === 'rack') {
-        for (let i = 0; i < 4; i++) {
-          const ly = y0 + 0.6 + i * 0.45;
-          const led = project(x1 + 0.01, ly, b.z + 0.2);
-          if (led) {
-            ctx.fillStyle = (Math.floor(timeSec * 3 + i) % 2 === 0) ? '#3cff88' : '#ffaa22';
-            ctx.beginPath();
-            ctx.arc(led.x, led.y, Math.max(2, led.scale * 0.022), 0, Math.PI * 2);
-            ctx.fill();
-          }
+      if (b.type === 'vip_figure') {
+        const chest = project(b.x, y1 + 0.85, b.z);
+        const head = project(b.x, y1 + 1.48, b.z);
+        if (chest && head) {
+          // Yellow suit & tie
+          ctx.fillStyle = '#e0b226';
+          ctx.fillRect(chest.x - chest.scale * 0.36, chest.y - chest.scale * 0.32, chest.scale * 0.72, chest.scale * 0.65);
+          ctx.fillStyle = '#c92a2a';
+          ctx.fillRect(chest.x - chest.scale * 0.04, chest.y - chest.scale * 0.25, chest.scale * 0.08, chest.scale * 0.45);
+
+          // Green head & brown fedora
+          ctx.fillStyle = '#48993e';
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, head.scale * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#5c3d28';
+          ctx.fillRect(head.x - head.scale * 0.38, head.y - head.scale * 0.26, head.scale * 0.76, head.scale * 0.08);
+          ctx.fillRect(head.x - head.scale * 0.22, head.y - head.scale * 0.45, head.scale * 0.44, head.scale * 0.2);
         }
       }
     }
 
     function drawMonsterHand(isRight) {
+      const pal = handPalettes[handColorIndex];
       const swing = isRight ? state.rightSwing : state.leftSwing;
       const bobX = Math.cos(state.bobPhase) * 8;
       const bobY = Math.abs(Math.sin(state.bobPhase)) * 10;
@@ -578,26 +938,23 @@
       ctx.translate(baseX, baseY);
       ctx.scale(isRight ? scale : -scale, scale);
 
-      // Shaded forearm
       const armGrad = ctx.createLinearGradient(-24, 0, 24, 0);
-      armGrad.addColorStop(0, '#1f4a1b');
-      armGrad.addColorStop(0.5, '#34742d');
-      armGrad.addColorStop(1, '#1d4419');
+      armGrad.addColorStop(0, pal.dark);
+      armGrad.addColorStop(0.5, pal.mid);
+      armGrad.addColorStop(1, pal.dark);
       ctx.fillStyle = armGrad;
       ctx.beginPath();
       ctx.roundRect(-24, 18, 48, 95, 18);
       ctx.fill();
 
-      // Palm with highlight
       const palmGrad = ctx.createRadialGradient(-8, 4, 4, 0, 12, 36);
-      palmGrad.addColorStop(0, '#4a9940');
-      palmGrad.addColorStop(1, '#265821');
+      palmGrad.addColorStop(0, pal.light);
+      palmGrad.addColorStop(1, pal.dark);
       ctx.fillStyle = palmGrad;
       ctx.beginPath();
       ctx.ellipse(0, 12, 34, 28, -0.15, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4 shaded fingers
       const fingers = [
         { x: -24, y: -12, ang: -0.35, len: 28 },
         { x: -8, y: -18, ang: -0.12, len: 32 },
@@ -608,13 +965,9 @@
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.ang - swing * 0.25);
-        ctx.fillStyle = '#2d6a27';
+        ctx.fillStyle = pal.mid;
         ctx.beginPath();
         ctx.roundRect(-7, -f.len, 14, f.len + 6, 7);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.beginPath();
-        ctx.roundRect(-3, -f.len + 3, 5, f.len - 4, 3);
         ctx.fill();
         ctx.restore();
       });
@@ -625,84 +978,75 @@
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(0.033, (now - lastTime) / 1000);
-      const timeSec = now * 0.001;
+      const t = now * 0.001;
       lastTime = now;
 
-      if (input.keys.has('arrowleft')) state.yaw += 1.8 * dt;
-      if (input.keys.has('arrowright')) state.yaw -= 1.8 * dt;
+      if (!pcOverlay.classList.contains('open')) {
+        if (input.keys.has('arrowleft')) state.yaw += 1.8 * dt;
+        if (input.keys.has('arrowright')) state.yaw -= 1.8 * dt;
 
-      let moveX = input.joyX;
-      let moveZ = input.joyY;
-      if (input.keys.has('w') || input.keys.has('arrowup')) moveZ -= 1;
-      if (input.keys.has('s') || input.keys.has('arrowdown')) moveZ += 1;
-      if (input.keys.has('a')) moveX -= 1;
-      if (input.keys.has('d')) moveX += 1;
+        let moveX = input.joyX;
+        let moveZ = input.joyY;
+        if (input.keys.has('w') || input.keys.has('arrowup')) moveZ -= 1;
+        if (input.keys.has('s') || input.keys.has('arrowdown')) moveZ += 1;
+        if (input.keys.has('a')) moveX -= 1;
+        if (input.keys.has('d')) moveX += 1;
 
-      const len = Math.hypot(moveX, moveZ);
-      if (len > 1) {
-        moveX /= len;
-        moveZ /= len;
+        const len = Math.hypot(moveX, moveZ);
+        if (len > 1) { moveX /= len; moveZ /= len; }
+
+        const speed = state.crouching ? 2.2 : state.running ? 6.6 : 4.0;
+        const fx = -Math.sin(state.yaw);
+        const fz = -Math.cos(state.yaw);
+        const rx = Math.cos(state.yaw);
+        const rz = -Math.sin(state.yaw);
+
+        const wishX = (rx * moveX - fx * moveZ) * speed;
+        const wishZ = (rz * moveX - fz * moveZ) * speed;
+
+        state.vx += (wishX - state.vx) * Math.min(1, dt * 10);
+        state.vz += (wishZ - state.vz) * Math.min(1, dt * 10);
+
+        if (!state.grounded) state.vy -= 18 * dt;
+
+        state.x += state.vx * dt;
+        state.y += state.vy * dt;
+        state.z += state.vz * dt;
+
+        state.x = Math.max(ROOM.minX + 0.5, Math.min(ROOM.maxX - 0.5, state.x));
+        state.z = Math.max(ROOM.minZ + 0.6, Math.min(ROOM.maxZ - 0.6, state.z));
+
+        if (state.y <= 0) {
+          state.y = 0;
+          state.vy = 0;
+          state.grounded = true;
+        }
+
+        const targetEye = state.crouching ? 1.05 : 1.7;
+        state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
+
+        const horizSpeed = Math.hypot(state.vx, state.vz);
+        if (horizSpeed > 0.2 && state.grounded) state.bobPhase += dt * horizSpeed * 2.2;
+
+        state.leftSwing = Math.max(0, state.leftSwing - dt * 3.8);
+        state.rightSwing = Math.max(0, state.rightSwing - dt * 3.8);
       }
 
-      const speed = state.crouching ? 2.2 : state.running ? 6.4 : 3.8;
-      const forwardX = -Math.sin(state.yaw);
-      const forwardZ = -Math.cos(state.yaw);
-      const rightX = Math.cos(state.yaw);
-      const rightZ = -Math.sin(state.yaw);
+      // Show "Use computer" prompt when near the desk computer
+      const distToPc = Math.hypot(state.x - 0.05, state.z - (-4.75));
+      usePcBtn.style.display = (distToPc < 3.2 && !pcOverlay.classList.contains('open')) ? 'flex' : 'none';
 
-      const wishX = (rightX * moveX - forwardX * moveZ) * speed;
-      const wishZ = (rightZ * moveX - forwardZ * moveZ) * speed;
-
-      state.vx += (wishX - state.vx) * Math.min(1, dt * 10);
-      state.vz += (wishZ - state.vz) * Math.min(1, dt * 10);
-
-      if (!state.grounded) state.vy -= 18 * dt;
-
-      state.x += state.vx * dt;
-      state.y += state.vy * dt;
-      state.z += state.vz * dt;
-
-      // Room collision bounds
-      state.x = Math.max(ROOM.minX + 0.5, Math.min(ROOM.maxX - 0.5, state.x));
-      state.z = Math.max(ROOM.minZ + 0.6, Math.min(ROOM.maxZ - 0.6, state.z));
-
-      if (state.y <= 0) {
-        state.y = 0;
-        state.vy = 0;
-        state.grounded = true;
-      }
-
-      const targetEye = state.crouching ? 1.05 : 1.72;
-      state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
-
-      const horizSpeed = Math.hypot(state.vx, state.vz);
-      if (horizSpeed > 0.2 && state.grounded) {
-        state.bobPhase += dt * horizSpeed * 2.2;
-      }
-
-      state.leftSwing = Math.max(0, state.leftSwing - dt * 3.8);
-      state.rightSwing = Math.max(0, state.rightSwing - dt * 3.8);
-
-      // Clear background
-      ctx.fillStyle = '#181b1f';
+      ctx.fillStyle = '#14171a';
       ctx.fillRect(0, 0, w, h);
 
-      drawRoomShell();
+      drawRoom();
 
-      // Depth-sort furniture & computer props
       const sorted = [...props].sort((a, b) => {
         const da = Math.hypot(a.x - state.x, a.z - state.z);
         const db = Math.hypot(b.x - state.x, b.z - state.z);
         return db - da;
       });
-      sorted.forEach(p => drawBox3D(p, timeSec));
-
-      // Subtle atmospheric vignette
-      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(0,0,0,0.42)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, w, h);
+      sorted.forEach(p => drawProp(p, t));
 
       drawMonsterHand(false);
       drawMonsterHand(true);
