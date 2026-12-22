@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Facility Monster Mobile</title>
+  <title>Facility Monster Mobile - Realistic</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #1a1c1e;
+      background: #141619;
       font-family: system-ui, -apple-system, sans-serif;
     }
     canvas {
@@ -29,13 +29,29 @@
       position: fixed;
       left: 50%;
       top: 50%;
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 10;
+    }
+    #hud-tip {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 17, 20, 0.65);
+      color: #d8e2dc;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      z-index: 10;
+      letter-spacing: 0.3px;
     }
     #joy-zone {
       position: fixed;
@@ -44,8 +60,9 @@
       width: 124px;
       height: 124px;
       border-radius: 50%;
-      background: rgba(25, 27, 30, 0.45);
-      border: 2px solid rgba(255, 255, 255, 0.14);
+      background: rgba(20, 22, 26, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(4px);
       z-index: 15;
     }
     #joy-knob {
@@ -55,7 +72,8 @@
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: rgba(235, 238, 242, 0.78);
+      background: radial-gradient(circle at 35% 35%, #ffffff, #cfd4dc);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -70,8 +88,8 @@
     .ctrl-btn {
       position: absolute;
       border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      background: rgba(24, 26, 29, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      background: rgba(20, 22, 26, 0.65);
       color: #f4f6f8;
       font-weight: 800;
       font-size: 13px;
@@ -79,12 +97,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
     .ctrl-btn.active {
-      background: rgba(78, 156, 255, 0.82);
+      background: rgba(66, 153, 225, 0.85);
       border-color: #ffffff;
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
     #btn-l { left: 16px; top: 56px; width: 56px; height: 56px; }
     #btn-r { left: 86px; top: 0px; width: 56px; height: 56px; }
@@ -94,6 +113,7 @@
   </style>
 </head>
 <body>
+  <div id="hud-tip">Drag screen to look • Move to explore the room</div>
   <div id="crosshair"></div>
 
   <div id="joy-zone">
@@ -128,16 +148,17 @@
     window.addEventListener('resize', resize);
     resize();
 
+    // Spawn inside the room facing the computer desk
     const state = {
-      x: 0,
-      y: 0,
-      z: -6,
+      x: 0.0,
+      y: 0.0,
+      z: -1.6,
       vx: 0,
       vy: 0,
       vz: 0,
       yaw: 0,
-      pitch: 0,
-      eyeHeight: 1.7,
+      pitch: -0.06,
+      eyeHeight: 1.72,
       crouching: false,
       running: false,
       grounded: true,
@@ -155,6 +176,9 @@
       lastY: 0,
       keys: new Set()
     };
+
+    // Room bounds
+    const ROOM = { minX: -5.2, maxX: 5.2, minZ: -7.5, maxZ: 2.5, height: 3.6 };
 
     // Virtual joystick
     function updateStick(clientX, clientY) {
@@ -195,8 +219,8 @@
         const dy = e.clientY - input.lastY;
         input.lastX = e.clientX;
         input.lastY = e.clientY;
-        state.yaw -= dx * 0.0055;
-        state.pitch = Math.max(-0.85, Math.min(0.85, state.pitch - dy * 0.0045));
+        state.yaw -= dx * 0.0052;
+        state.pitch = Math.max(-0.85, Math.min(0.85, state.pitch - dy * 0.0042));
       }
     });
 
@@ -215,7 +239,7 @@
       }
     });
 
-    // Action buttons (L, R, RUN, CROUCH, JUMP)
+    // Buttons
     const btnL = document.getElementById('btn-l');
     const btnR = document.getElementById('btn-r');
     const btnRun = document.getElementById('btn-run');
@@ -228,11 +252,11 @@
       if (side === 'R') state.rightSwing = 1;
       const fx = -Math.sin(state.yaw);
       const fz = -Math.cos(state.yaw);
-      const boost = state.running ? 5.2 : 3.4;
+      const boost = state.running ? 4.8 : 3.2;
       state.vx += fx * boost;
       state.vz += fz * boost;
       if (state.grounded) {
-        state.vy = 2.4;
+        state.vy = 2.2;
         state.grounded = false;
       }
     }
@@ -261,14 +285,14 @@
       e.stopPropagation();
       btnJump.classList.add('active');
       if (state.grounded) {
-        state.vy = state.running ? 7.4 : 6.2;
+        state.vy = state.running ? 7.0 : 5.8;
         state.grounded = false;
       }
     });
     btnJump.addEventListener('pointerup', () => btnJump.classList.remove('active'));
     btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active'));
 
-    // Keyboard fallback for desktop testing
+    // Keyboard fallback
     window.addEventListener('keydown', e => {
       const k = e.key.toLowerCase();
       input.keys.add(k);
@@ -283,7 +307,7 @@
         btnCrouch.classList.toggle('active', state.crouching);
       }
       if (k === ' ' && state.grounded) {
-        state.vy = 6.2;
+        state.vy = 5.8;
         state.grounded = false;
       }
     });
@@ -294,12 +318,35 @@
       if (k === 'e') btnR.classList.remove('active');
     });
 
-    // Facility room props in 3D space (x, y bottom, z, width, height, depth, color)
-    const boxes = [
-      { x: -5.2, y: 0, z: -2.0, w: 1.3, h: 2.8, d: 1.5, color: '#2b4c7e' }, // blue rack
-      { x: -5.2, y: 0, z: -6.5, w: 1.3, h: 2.8, d: 1.5, color: '#2b4c7e' },
-      { x: 4.8, y: 0, z: -5.5, w: 1.8, h: 2.2, d: 1.6, color: '#2d4739' },  // green/dark machine
-      { x: 0.0, y: 0, z: -13.5, w: 4.2, h: 1.5, d: 1.2, color: '#2b2d31' }  // fan art display wall block
+    // 3D Furniture & Computer Props
+    const props = [
+      // Desk tabletop + legs
+      { x: 0.0, y: 0.82, z: -5.2, w: 2.8, h: 0.09, d: 1.15, colors: ['#4a3728', '#3c2c20', '#5e4634', '#4e3a2b', '#6d533d'] },
+      { x: -1.25, y: 0.0, z: -5.6, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
+      { x: 1.25, y: 0.0, z: -5.6, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
+      { x: -1.25, y: 0.0, z: -4.8, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
+      { x: 1.25, y: 0.0, z: -4.8, w: 0.14, h: 0.82, d: 0.14, colors: ['#26292e', '#1c1e22', '#2f333a', '#24272c', '#363b42'] },
+
+      // PC Tower
+      { x: 1.0, y: 0.91, z: -5.25, w: 0.34, h: 0.68, d: 0.62, colors: ['#1b1e23', '#121418', '#252930', '#1e2126', '#2c313a'], type: 'tower' },
+
+      // Monitor Stand & Bezel
+      { x: -0.08, y: 0.91, z: -5.35, w: 0.38, h: 0.04, d: 0.28, colors: ['#1d2024', '#16181c', '#23272c', '#202328', '#2b3036'] },
+      { x: -0.08, y: 0.95, z: -5.42, w: 0.1, h: 0.22, d: 0.08, colors: ['#1d2024', '#16181c', '#23272c', '#202328', '#2b3036'] },
+      { x: -0.08, y: 1.12, z: -5.4, w: 1.12, h: 0.68, d: 0.08, colors: ['#15181c', '#101215', '#1d2126', '#181b20', '#242930'], type: 'monitor' },
+
+      // Keyboard & Mouse
+      { x: -0.08, y: 0.91, z: -4.92, w: 0.56, h: 0.035, d: 0.22, colors: ['#23272d', '#191c21', '#2c3138', '#262b32', '#333942'], type: 'keyboard' },
+      { x: 0.38, y: 0.91, z: -4.92, w: 0.1, h: 0.04, d: 0.14, colors: ['#2b3038', '#1d2026', '#333942', '#262b32', '#424954'] },
+
+      // Office Chair
+      { x: -0.1, y: 0.0, z: -3.9, w: 0.12, h: 0.48, d: 0.12, colors: ['#22252a', '#181a1e', '#2c3037', '#24272c', '#363b42'] },
+      { x: -0.1, y: 0.48, z: -3.9, w: 0.66, h: 0.1, d: 0.62, colors: ['#242c38', '#1b222c', '#2f3a4a', '#262f3d', '#3a4759'] },
+      { x: -0.1, y: 0.58, z: -3.62, w: 0.62, h: 0.66, d: 0.1, colors: ['#242c38', '#1b222c', '#2f3a4a', '#262f3d', '#3a4759'] },
+
+      // Left Server Rack & Right Storage Cabinet
+      { x: -4.3, y: 0.0, z: -4.8, w: 1.2, h: 2.55, d: 1.35, colors: ['#202630', '#161a21', '#29313d', '#222933', '#333c4a'], type: 'rack' },
+      { x: 4.3, y: 0.0, z: -5.2, w: 1.25, h: 2.0, d: 0.95, colors: ['#383e42', '#2b3033', '#444b50', '#3d4347', '#525a60'] }
     ];
 
     function project(wx, wy, wz) {
@@ -317,8 +364,8 @@
       const ry = dy * cosP - rz * sinP;
       const finalZ = dy * sinP + rz * cosP;
 
-      if (finalZ >= -0.2) return null;
-      const fov = Math.min(w, h) * 0.85;
+      if (finalZ >= -0.18) return null;
+      const fov = Math.min(w, h) * 0.88;
       const scale = fov / (-finalZ);
       return {
         x: w * 0.5 + rx * scale,
@@ -328,41 +375,194 @@
       };
     }
 
-    function drawBox3D(b) {
-      const corners = [
-        [b.x - b.w / 2, b.y, b.z - b.d / 2],
-        [b.x + b.w / 2, b.y, b.z - b.d / 2],
-        [b.x + b.w / 2, b.y, b.z + b.d / 2],
-        [b.x - b.w / 2, b.y, b.z + b.d / 2],
-        [b.x - b.w / 2, b.y + b.h, b.z - b.d / 2],
-        [b.x + b.w / 2, b.y + b.h, b.z - b.d / 2],
-        [b.x + b.w / 2, b.y + b.h, b.z + b.d / 2],
-        [b.x - b.w / 2, b.y + b.h, b.z + b.d / 2]
-      ].map(p => project(p[0], p[1], p[2]));
+    function drawQuad(pts, fill, stroke = null) {
+      const p = pts.map(pt => project(pt[0], pt[1], pt[2]));
+      if (p.some(v => !v)) return false;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(p[0].x, p[0].y);
+      ctx.lineTo(p[1].x, p[1].y);
+      ctx.lineTo(p[2].x, p[2].y);
+      ctx.lineTo(p[3].x, p[3].y);
+      ctx.closePath();
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      return p;
+    }
 
-      if (corners.some(c => !c)) return;
+    function drawRoomShell() {
+      const { minX, maxX, minZ, maxZ, height } = ROOM;
+
+      // Floor base
+      drawQuad(
+        [[minX, 0, minZ], [maxX, 0, minZ], [maxX, 0, maxZ], [minX, 0, maxZ]],
+        '#46494e'
+      );
+
+      // Subtle tile grid on floor for realism
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.lineWidth = 1;
+      for (let gx = minX; gx <= maxX; gx += 1.3) {
+        const a = project(gx, 0.002, minZ);
+        const b = project(gx, 0.002, maxZ);
+        if (a && b) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      for (let gz = minZ; gz <= maxZ; gz += 1.25) {
+        const a = project(minX, 0.002, gz);
+        const b = project(maxX, 0.002, gz);
+        if (a && b) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+
+      // Walls (back, left, right, front)
+      drawQuad([[minX, 0, minZ], [maxX, 0, minZ], [maxX, height, minZ], [minX, height, minZ]], '#5c6168', 'rgba(0,0,0,0.3)');
+      drawQuad([[minX, 0, maxZ], [minX, 0, minZ], [minX, height, minZ], [minX, height, maxZ]], '#4d5259', 'rgba(0,0,0,0.3)');
+      drawQuad([[maxX, 0, minZ], [maxX, 0, maxZ], [maxX, height, maxZ], [maxX, height, minZ]], '#4d5259', 'rgba(0,0,0,0.3)');
+      drawQuad([[maxX, 0, maxZ], [minX, 0, maxZ], [minX, height, maxZ], [maxX, height, maxZ]], '#464b52', 'rgba(0,0,0,0.3)');
+
+      // Dark baseboard trim
+      const bh = 0.16;
+      drawQuad([[minX, 0, minZ + 0.01], [maxX, 0, minZ + 0.01], [maxX, bh, minZ + 0.01], [minX, bh, minZ + 0.01]], '#2b2f35');
+      drawQuad([[minX + 0.01, 0, maxZ], [minX + 0.01, 0, minZ], [minX + 0.01, bh, minZ], [minX + 0.01, bh, maxZ]], '#25292e');
+      drawQuad([[maxX - 0.01, 0, minZ], [maxX - 0.01, 0, maxZ], [maxX - 0.01, bh, maxZ], [maxX - 0.01, bh, minZ]], '#25292e');
+
+      // Ceiling
+      drawQuad([[minX, height, maxZ], [maxX, height, maxZ], [maxX, height, minZ], [minX, height, minZ]], '#6e737a');
+
+      // Overhead fluorescent light fixtures
+      [-4.6, -1.0].forEach(lz => {
+        const panel = drawQuad(
+          [[-1.1, height - 0.03, lz - 0.2], [1.1, height - 0.03, lz - 0.2], [1.1, height - 0.03, lz + 0.2], [-1.1, height - 0.03, lz + 0.2]],
+          '#f2f7ff'
+        );
+        if (panel) {
+          const cx = (panel[0].x + panel[2].x) * 0.5;
+          const cy = (panel[0].y + panel[2].y) * 0.5;
+          const rad = Math.max(40, Math.abs(panel[1].x - panel[0].x) * 0.9);
+          const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+          glow.addColorStop(0, 'rgba(220, 238, 255, 0.35)');
+          glow.addColorStop(1, 'rgba(220, 238, 255, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Soft contact shadow under the desk
+      drawQuad(
+        [[-1.55, 0.005, -5.9], [1.55, 0.005, -5.9], [1.55, 0.005, -4.55], [-1.55, 0.005, -4.55]],
+        'rgba(0, 0, 0, 0.28)'
+      );
+    }
+
+    function drawBox3D(b, timeSec) {
+      const x0 = b.x - b.w * 0.5, x1 = b.x + b.w * 0.5;
+      const y0 = b.y, y1 = b.y + b.h;
+      const z0 = b.z - b.d * 0.5, z1 = b.z + b.d * 0.5;
+
+      const c = [
+        [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1],
+        [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]
+      ];
+
+      const p = c.map(pt => project(pt[0], pt[1], pt[2]));
+      if (p.some(v => !v)) return;
 
       const faces = [
-        [0, 1, 5, 4, '#24272c'],
-        [2, 3, 7, 6, '#1c1e22'],
-        [0, 3, 7, 4, b.color],
-        [1, 2, 6, 5, b.color],
-        [4, 5, 6, 7, '#4c525c']
+        [0, 1, 5, 4, b.colors[0]], // back
+        [3, 2, 6, 7, b.colors[1]], // front
+        [0, 3, 7, 4, b.colors[2]], // left
+        [1, 2, 6, 5, b.colors[3]], // right
+        [4, 5, 6, 7, b.colors[4]]  // top
       ];
 
       faces.forEach(([a, bIdx, cIdx, dIdx, col]) => {
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.moveTo(corners[a].x, corners[a].y);
-        ctx.lineTo(corners[bIdx].x, corners[bIdx].y);
-        ctx.lineTo(corners[cIdx].x, corners[cIdx].y);
-        ctx.lineTo(corners[dIdx].x, corners[dIdx].y);
+        ctx.moveTo(p[a].x, p[a].y);
+        ctx.lineTo(p[bIdx].x, p[bIdx].y);
+        ctx.lineTo(p[cIdx].x, p[cIdx].y);
+        ctx.lineTo(p[dIdx].x, p[dIdx].y);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
         ctx.lineWidth = 1;
         ctx.stroke();
       });
+
+      // Glowing monitor screen with terminal text
+      if (b.type === 'monitor') {
+        const sp = drawQuad(
+          [[x0 + 0.05, y0 + 0.05, z1 + 0.01], [x1 - 0.05, y0 + 0.05, z1 + 0.01], [x1 - 0.05, y1 - 0.05, z1 + 0.01], [x0 + 0.05, y1 - 0.05, z1 + 0.01]],
+          '#0d2838',
+          '#1b6285'
+        );
+        if (sp) {
+          const cx = (sp[0].x + sp[2].x) * 0.5;
+          const cy = (sp[0].y + sp[2].y) * 0.5;
+          const sw = Math.abs(sp[1].x - sp[0].x);
+          const sh = Math.abs(sp[0].y - sp[3].y);
+
+          // Screen glow
+          const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, Math.max(sw, sh) * 0.95);
+          glow.addColorStop(0, 'rgba(66, 200, 255, 0.28)');
+          glow.addColorStop(1, 'rgba(66, 200, 255, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(sw, sh) * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (sw > 45) {
+            ctx.fillStyle = '#7de3ff';
+            ctx.font = `700 ${Math.max(8, Math.floor(sw * 0.065))}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText('FACILITY OS v4.2', cx, cy - sh * 0.12);
+            ctx.fillStyle = '#9ef0c8';
+            ctx.font = `500 ${Math.max(7, Math.floor(sw * 0.048))}px ui-monospace, monospace`;
+            const blink = Math.floor(timeSec * 2) % 2 === 0 ? '_' : '';
+            ctx.fillText(`> STATUS: ONLINE ${blink}`, cx, cy + sh * 0.12);
+          }
+        }
+      }
+
+      // PC Tower power LED
+      if (b.type === 'tower') {
+        const led = project(b.x - 0.09, y1 - 0.09, z1 + 0.01);
+        if (led) {
+          ctx.fillStyle = '#48e5ff';
+          ctx.beginPath();
+          ctx.arc(led.x, led.y, Math.max(2, led.scale * 0.018), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Server rack blinking lights
+      if (b.type === 'rack') {
+        for (let i = 0; i < 4; i++) {
+          const ly = y0 + 0.6 + i * 0.45;
+          const led = project(x1 + 0.01, ly, b.z + 0.2);
+          if (led) {
+            ctx.fillStyle = (Math.floor(timeSec * 3 + i) % 2 === 0) ? '#3cff88' : '#ffaa22';
+            ctx.beginPath();
+            ctx.arc(led.x, led.y, Math.max(2, led.scale * 0.022), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
     }
 
     function drawMonsterHand(isRight) {
@@ -371,26 +571,33 @@
       const bobY = Math.abs(Math.sin(state.bobPhase)) * 10;
 
       const baseX = isRight ? w * 0.78 + bobX * 0.5 : w * 0.22 - bobX * 0.5;
-      const baseY = h * 0.84 + bobY - swing * 68;
+      const baseY = h * 0.85 + bobY - swing * 68;
       const scale = 1 + swing * 0.16;
 
       ctx.save();
       ctx.translate(baseX, baseY);
       ctx.scale(isRight ? scale : -scale, scale);
 
-      // Forearm
-      ctx.fillStyle = '#2d6a27';
+      // Shaded forearm
+      const armGrad = ctx.createLinearGradient(-24, 0, 24, 0);
+      armGrad.addColorStop(0, '#1f4a1b');
+      armGrad.addColorStop(0.5, '#34742d');
+      armGrad.addColorStop(1, '#1d4419');
+      ctx.fillStyle = armGrad;
       ctx.beginPath();
       ctx.roundRect(-24, 18, 48, 95, 18);
       ctx.fill();
 
-      // Palm
-      ctx.fillStyle = '#3b8233';
+      // Palm with highlight
+      const palmGrad = ctx.createRadialGradient(-8, 4, 4, 0, 12, 36);
+      palmGrad.addColorStop(0, '#4a9940');
+      palmGrad.addColorStop(1, '#265821');
+      ctx.fillStyle = palmGrad;
       ctx.beginPath();
       ctx.ellipse(0, 12, 34, 28, -0.15, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4 monster fingers
+      // 4 shaded fingers
       const fingers = [
         { x: -24, y: -12, ang: -0.35, len: 28 },
         { x: -8, y: -18, ang: -0.12, len: 32 },
@@ -401,9 +608,13 @@
         ctx.save();
         ctx.translate(f.x, f.y);
         ctx.rotate(f.ang - swing * 0.25);
-        ctx.fillStyle = '#34772d';
+        ctx.fillStyle = '#2d6a27';
         ctx.beginPath();
         ctx.roundRect(-7, -f.len, 14, f.len + 6, 7);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(-3, -f.len + 3, 5, f.len - 4, 3);
         ctx.fill();
         ctx.restore();
       });
@@ -414,6 +625,7 @@
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(0.033, (now - lastTime) / 1000);
+      const timeSec = now * 0.001;
       lastTime = now;
 
       if (input.keys.has('arrowleft')) state.yaw += 1.8 * dt;
@@ -432,7 +644,7 @@
         moveZ /= len;
       }
 
-      const speed = state.crouching ? 2.4 : state.running ? 7.2 : 4.2;
+      const speed = state.crouching ? 2.2 : state.running ? 6.4 : 3.8;
       const forwardX = -Math.sin(state.yaw);
       const forwardZ = -Math.cos(state.yaw);
       const rightX = Math.cos(state.yaw);
@@ -444,17 +656,15 @@
       state.vx += (wishX - state.vx) * Math.min(1, dt * 10);
       state.vz += (wishZ - state.vz) * Math.min(1, dt * 10);
 
-      if (!state.grounded) {
-        state.vy -= 18 * dt;
-      }
+      if (!state.grounded) state.vy -= 18 * dt;
 
       state.x += state.vx * dt;
       state.y += state.vy * dt;
       state.z += state.vz * dt;
 
-      // Room boundaries
-      state.x = Math.max(-6.8, Math.min(6.8, state.x));
-      state.z = Math.max(-14.5, Math.min(4.5, state.z));
+      // Room collision bounds
+      state.x = Math.max(ROOM.minX + 0.5, Math.min(ROOM.maxX - 0.5, state.x));
+      state.z = Math.max(ROOM.minZ + 0.6, Math.min(ROOM.maxZ - 0.6, state.z));
 
       if (state.y <= 0) {
         state.y = 0;
@@ -462,7 +672,7 @@
         state.grounded = true;
       }
 
-      const targetEye = state.crouching ? 1.05 : 1.7;
+      const targetEye = state.crouching ? 1.05 : 1.72;
       state.eyeHeight += (targetEye - state.eyeHeight) * Math.min(1, dt * 12);
 
       const horizSpeed = Math.hypot(state.vx, state.vz);
@@ -473,39 +683,27 @@
       state.leftSwing = Math.max(0, state.leftSwing - dt * 3.8);
       state.rightSwing = Math.max(0, state.rightSwing - dt * 3.8);
 
-      // Render ceiling, concrete floor & wall horizon
-      const horizonY = h * 0.5 + Math.sin(state.pitch) * h * 0.65;
+      // Clear background
+      ctx.fillStyle = '#181b1f';
+      ctx.fillRect(0, 0, w, h);
 
-      const ceilGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      ceilGrad.addColorStop(0, '#5a5e63');
-      ceilGrad.addColorStop(1, '#8c9096');
-      ctx.fillStyle = ceilGrad;
-      ctx.fillRect(0, 0, w, Math.max(0, horizonY));
+      drawRoomShell();
 
-      const floorGrad = ctx.createLinearGradient(0, Math.max(0, horizonY), 0, h);
-      floorGrad.addColorStop(0, '#78756e');
-      floorGrad.addColorStop(1, '#4f4c46');
-      ctx.fillStyle = floorGrad;
-      ctx.fillRect(0, Math.max(0, horizonY), w, h);
-
-      // Overhead light panels
-      [-6, -11].forEach(lz => {
-        const p = project(0, 3.8, lz);
-        if (p) {
-          ctx.fillStyle = '#f5f7fa';
-          ctx.fillRect(p.x - 42 * p.scale * 0.25, p.y - 8 * p.scale * 0.25, 84 * p.scale * 0.25, 16 * p.scale * 0.25);
-        }
-      });
-
-      // Draw props sorted back-to-front
-      const sortedBoxes = [...boxes].sort((a, b) => {
+      // Depth-sort furniture & computer props
+      const sorted = [...props].sort((a, b) => {
         const da = Math.hypot(a.x - state.x, a.z - state.z);
         const db = Math.hypot(b.x - state.x, b.z - state.z);
         return db - da;
       });
-      sortedBoxes.forEach(drawBox3D);
+      sorted.forEach(p => drawBox3D(p, timeSec));
 
-      // Green monster hands
+      // Subtle atmospheric vignette
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
       drawMonsterHand(false);
       drawMonsterHand(true);
 
