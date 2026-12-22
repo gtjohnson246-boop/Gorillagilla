@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Canopy Climber</title>
+  <style>
+    * { box-sizing: border-box; touch-action: none; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b281e;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      color: #f4f7f2;
+      font-weight: 700;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+    .pill {
+      background: rgba(20, 32, 23, 0.65);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      backdrop-filter: blur(4px);
+    }
+    #hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 32, 23, 0.72);
+      color: #e9f2e6;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="pill" id="score">Height: 0m | Bananas: 0</div>
+    <div class="pill" id="best">Best: 0m</div>
+  </div>
+  <div id="hint">Drag left &amp; right sides to push/fling • Release near ledges to grab</div>
+  <canvas id="game"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+
+    let width = 0, height = 0, dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const STORAGE_KEY = 'canopy_climber_best_v1';
+    let bestMeters = Number(localStorage.getItem(STORAGE_KEY) || 0);
+    bestEl.textContent = `Best: ${bestMeters}m`;
+
+    const GRAVITY = 1350;
+    const ARM_REACH = 95;
+    const PUSH_FORCE = 2.6;
+
+    const player = {
+      x: width * 0.5,
+      y: height - 140,
+      vx: 0,
+      vy: 0,
+      radius: 22,
+      anchored: false,
+      anchorX: 0,
+      anchorY: 0,
+      bananas: 0,
+      startY: height - 140
+    };
+
+    const handInput = {
+      left: { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0 },
+      right: { active: false, id: null, startX: 0, startY: 0, x: 0, y: 0 }
+    };
+
+    const keys = new Set();
+    window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+    window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+    const platforms = [];
+    const bananas = [];
+    let highestGeneratedY = height - 80;
+
+    function addPlatform(x, y, w, h = 22) {
+      platforms.push({ x, y, w, h });
+      if (Math.random() < 0.65) {
+        bananas.push({
+          x: x + w * (0.2 + Math.random() * 0.6),
+          y: y - 34,
+          r: 11,
+          collected: false
+        });
+      }
+    }
+
+    function resetWorld() {
+      platforms.length = 0;
+      bananas.length = 0;
+      player.x = width * 0.5;
+      player.y = height - 140;
+      player.startY = player.y;
+      player.vx = 0;
+      player.vy = 0;
+      player.anchored = false;
+      player.bananas = 0;
+      highestGeneratedY = height - 80;
+
+      // Ground & starter ledges
+      addPlatform(0, height - 60, width, 80);
+      addPlatform(width * 0.25, height - 190, 140, 20);
+      addPlatform(width * 0.58, height - 310, 140, 20);
+      highestGeneratedY = height - 310;
+      generateUpTo(highestGeneratedY - 1200);
+    }
+
+    function generateUpTo(targetY) {
+      while (highestGeneratedY > targetY) {
+        const stepY = 105 + Math.random() * 55;
+        highestGeneratedY -= stepY;
+        const w = Math.max(95, Math.min(180, width * (0.22 + Math.random() * 0.14)));
+        const margin = 24;
+        const x = margin + Math.random() * Math.max(40, width - w - margin * 2);
+        addPlatform(x, highestGeneratedY, w, 20);
+      }
+    }
+
+    function updateHandSide(side, clientX, clientY, isStart, isEnd, pointerId) {
+      const h = handInput[side];
+      if (isStart) {
+        h.active = true;
+        h.id = pointerId;
+        h.startX = clientX;
+        h.startY = clientY;
+        h.x = clientX;
+        h.y = clientY;
+      } else if (h.active && h.id === pointerId) {
+        if (isEnd) {
+          const dx = h.startX - h.x;
+          const dy = h.startY - h.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 8) {
+            player.anchored = false;
+            player.vx += dx * PUSH_FORCE;
+            player.vy += dy * PUSH_FORCE - 120;
+          }
+          h.active = false;
+          h.id = null;
+        } else {
+          h.x = clientX;
+          h.y = clientY;
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      const side = e.clientX < width * 0.5 ? 'left' : 'right';
+      updateHandSide(side, e.clientX, e.clientY, true, false, e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (handInput.left.id === e.pointerId) {
+        updateHandSide('left', e.clientX, e.clientY, false, false, e.pointerId);
+      } else if (handInput.right.id === e.pointerId) {
+        updateHandSide('right', e.clientX, e.clientY, false, false, e.pointerId);
+      }
+    });
+
+    function releasePointer(e) {
+      if (handInput.left.id === e.pointerId) {
+        updateHandSide('left', e.clientX, e.clientY, false, true, e.pointerId);
+      } else if (handInput.right.id === e.pointerId) {
+        updateHandSide('right', e.clientX, e.clientY, false, true, e.pointerId);
+      }
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+
+    function applyKeyboardControls(dt) {
+      const moveSpeed = 520;
+      if (keys.has('a') || keys.has('arrowleft')) player.vx -= moveSpeed * dt * 2.4;
+      if (keys.has('d') || keys.has('arrowright')) player.vx += moveSpeed * dt * 2.4;
+      if ((keys.has('w') || keys.has('arrowup') || keys.has(' ')) && player.anchored) {
+        player.anchored = false;
+        player.vy = -560;
+      }
+    }
+
+    function checkGrab(worldX, worldY) {
+      for (const p of platforms) {
+        const closestX = Math.max(p.x, Math.min(worldX, p.x + p.w));
+        const closestY = Math.max(p.y, Math.min(worldY, p.y + p.h));
+        const dist = Math.hypot(worldX - closestX, worldY - closestY);
+        if (dist < 22) {
+          player.anchored = true;
+          player.anchorX = closestX;
+          player.anchorY = closestY;
+          player.vx *= 0.25;
+          player.vy = 0;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    let cameraY = 0;
+    let lastTime = performance.now();
+    resetWorld();
+
+    function step(now) {
+      const dt = Math.min(0.033, (now - lastTime) / 1000);
+      lastTime = now;
+
+      applyKeyboardControls(dt);
+
+      // Drag steering while holding touch
+      for (const side of ['left', 'right']) {
+        const h = handInput[side];
+        if (h.active) {
+          const pullX = (h.startX - h.x) * 3.8;
+          const pullY = (h.startY - h.y) * 3.8;
+          player.vx += pullX * dt;
+          player.vy += pullY * dt;
+          const handWorldX = player.x + (side === 'left' ? -26 : 26) + Math.max(-ARM_REACH, Math.min(ARM_REACH, (h.x - h.startX) * 0.7));
+          const handWorldY = player.y + Math.max(-ARM_REACH, Math.min(ARM_REACH, (h.y - h.startY) * 0.7));
+          checkGrab(handWorldX, handWorldY);
+        }
+      }
+
+      if (!player.anchored) {
+        player.vy += GRAVITY * dt;
+        player.vx *= Math.pow(0.45, dt);
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+      } else {
+        // Gentle pendulum / pull toward anchor
+        const dx = player.anchorX - player.x;
+        const dy = (player.anchorY + 34) - player.y;
+        player.x += dx * Math.min(1, dt * 9);
+        player.y += dy * Math.min(1, dt * 9);
+      }
+
+      // Screen horizontal bounds
+      if (player.x < player.radius) {
+        player.x = player.radius;
+        player.vx = Math.abs(player.vx) * 0.4;
+      } else if (player.x > width - player.radius) {
+        player.x = width - player.radius;
+        player.vx = -Math.abs(player.vx) * 0.4;
+      }
+
+      // Top-of-platform landing
+      if (!player.anchored && player.vy > 0) {
+        for (const p of platforms) {
+          const withinX = player.x + player.radius * 0.6 > p.x && player.x - player.radius * 0.6 < p.x + p.w;
+          const prevBottom = player.y - player.vy * dt + player.radius;
+          const currBottom = player.y + player.radius;
+          if (withinX && prevBottom <= p.y + 8 && currBottom >= p.y) {
+            player.y = p.y - player.radius;
+            player.vy = 0;
+            player.vx *= 0.82;
+            break;
+          }
+        }
+      }
+
+      // Collect bananas
+      for (const b of bananas) {
+        if (!b.collected && Math.hypot(player.x - b.x, player.y - b.y) < player.radius + b.r + 8) {
+          b.collected = true;
+          player.bananas += 1;
+        }
+      }
+
+      // Camera tracks upward climb
+      const desiredCamY = Math.min(cameraY, player.y - height * 0.52);
+      cameraY += (desiredCamY - cameraY) * Math.min(1, dt * 7);
+      generateUpTo(cameraY - 900);
+
+      // Reset if falling below camera view
+      if (player.y - cameraY > height + 120) {
+        cameraY = 0;
+        resetWorld();
+      }
+
+      const meters = Math.max(0, Math.floor((player.startY - player.y) / 35));
+      if (meters > bestMeters) {
+        bestMeters = meters;
+        localStorage.setItem(STORAGE_KEY, String(bestMeters));
+        bestEl.textContent = `Best: ${bestMeters}m`;
+      }
+      scoreEl.textContent = `Height: ${meters}m | Bananas: ${player.bananas}`;
+
+      // Draw scene
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#294b34');
+      grad.addColorStop(1, '#588c56');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.translate(0, -cameraY);
+
+      // Platforms
+      for (const p of platforms) {
+        ctx.fillStyle = '#5c3d28';
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+        ctx.fill();
+
+        ctx.fillStyle = '#6ec259';
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, 7, [8, 8, 2, 2]);
+        ctx.fill();
+      }
+
+      // Bananas
+      for (const b of bananas) {
+        if (b.collected) continue;
+        ctx.fillStyle = '#ffd43b';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0.2, Math.PI * 1.4);
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#f59f00';
+        ctx.stroke();
+        ctx.fill();
+      }
+
+      // Gorilla arms & body
+      ctx.strokeStyle = '#3b281c';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+
+      const leftHandX = player.anchored && handInput.left.active ? player.anchorX : player.x - 34 + (player.vx * 0.04);
+      const leftHandY = player.anchored && handInput.left.active ? player.anchorY : player.y + 12;
+      const rightHandX = player.anchored && handInput.right.active ? player.anchorX : player.x + 34 + (player.vx * 0.04);
+      const rightHandY = player.anchored && handInput.right.active ? player.anchorY : player.y + 12;
+
+      ctx.beginPath();
+      ctx.moveTo(player.x - 14, player.y - 2);
+      ctx.lineTo(leftHandX, leftHandY);
+      ctx.moveTo(player.x + 14, player.y - 2);
+      ctx.lineTo(rightHandX, rightHandY);
+      ctx.stroke();
+
+      // Hands
+      ctx.fillStyle = '#241710';
+      ctx.beginPath();
+      ctx.arc(leftHandX, leftHandY, 9, 0, Math.PI * 2);
+      ctx.arc(rightHandX, rightHandY, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body / Head
+      ctx.fillStyle = '#3b281c';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Face patch & eyes
+      ctx.fillStyle = '#7c5840';
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + 3, 14, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(player.x - 6, player.y - 1, 3.5, 0, Math.PI * 2);
+      ctx.arc(player.x + 6, player.y - 1, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Touch drag indicators in screen space
+      for (const side of ['left', 'right']) {
+        const h = handInput[side];
+        if (h.active) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(h.startX, h.startY, 26, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(h.startX, h.startY);
+          ctx.lineTo(h.x, h.y);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255, 224, 102, 0.85)';
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    requestAnimationFrame(step);
+  </script>
+</body>
+</html>
