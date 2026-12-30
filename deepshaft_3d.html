@@ -1,0 +1,556 @@
+<!-- ... existing code ... -->
+                <!-- Starter Gear Badges (Gilar-style) -->
+                <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-amber-200">
+                        ⛏️ Free Pickaxe
+                    </span>
+                    <span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[10px] font-semibold text-emerald-200">
+                        🎒 Free Bag (60)
+                    </span>
+                </div>
+
+                <!-- Level, Bolts & Active Monster -->
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-700/60 text-xs">
+                    <span class="font-semibold text-sky-300 flex items-center gap-1">
+                        ⭐ Lv. <span id="hud-level" class="font-display font-bold text-white">0</span>
+                    </span>
+                    <span class="font-semibold text-cyan-300 flex items-center gap-1">
+                        🔩 <span id="hud-bolts" class="font-display font-bold text-white">0</span> Bolts
+                    </span>
+                </div>
+                <div class="text-[11px] text-slate-300 flex items-center justify-between">
+                    <span>Companion:</span>
+                    <span id="hud-active-monster" class="font-bold text-amber-300">Grinner</span>
+                </div>
+            </div>
+
+            <!-- Right: Ore Counts & Actions -->
+            <div class="flex flex-col items-end gap-2 pointer-events-auto">
+                <div class="flex items-center gap-2">
+                    <!-- Monsters Drawer Toggle Button -->
+                    <button id="monsters-toggle-btn" class="glass-panel hover:bg-slate-800/90 active:scale-95 text-amber-300 text-xs font-semibold px-3 py-2 rounded-xl border border-amber-500/30 transition cursor-pointer">
+                        👾 Monsters
+                    </button>
+                    <!-- Sign Out Button -->
+                    <button id="signout-btn" class="glass-panel hover:bg-slate-800/90 active:scale-95 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer">
+                        Sign Out
+                    </button>
+                </div>
+
+                <!-- Ores Inventory Card -->
+                <div class="glass-panel rounded-2xl p-3 flex flex-col gap-2 min-w-[195px]">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="flex items-center gap-1.5 font-semibold text-purple-300">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-purple-700 border border-purple-400 inline-block"></span>
+                            Obsidian <span class="text-[10px] text-slate-400">(50c/50🔩)</span>
+                        </span>
+                        <span id="hud-obsidian" class="font-display font-bold text-white text-sm">0</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="flex items-center gap-1.5 font-semibold text-yellow-300">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-yellow-400 border border-yellow-200 inline-block"></span>
+                            Gold <span class="text-[10px] text-slate-400">(100c/100🔩)</span>
+                        </span>
+                        <span id="hud-gold" class="font-display font-bold text-white text-sm">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+<!-- ... existing code ... -->
+    <!-- Mobile Touch D-Pad (Visible only on small screens) -->
+    <div id="mobile-controls" class="hidden fixed bottom-28 left-4 z-20 pointer-events-auto sm:hidden">
+        <div class="grid grid-cols-3 gap-1.5 w-32 h-32">
+            <div></div>
+            <button data-dir="forward" class="mobile-dir-btn glass-panel rounded-xl flex items-center justify-center text-white text-lg active:bg-amber-500/40">▲</button>
+            <div></div>
+            <button data-dir="left" class="mobile-dir-btn glass-panel rounded-xl flex items-center justify-center text-white text-lg active:bg-amber-500/40">◀</button>
+            <button data-dir="backward" class="mobile-dir-btn glass-panel rounded-xl flex items-center justify-center text-white text-lg active:bg-amber-500/40">▼</button>
+            <button data-dir="right" class="mobile-dir-btn glass-panel rounded-xl flex items-center justify-center text-white text-lg active:bg-amber-500/40">▶</button>
+        </div>
+    </div>
+
+    <!-- MONSTERS DRAWER / PANEL -->
+    <div id="monsters-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div class="w-full max-w-lg rounded-2xl glass-panel border border-amber-500/30 shadow-2xl p-5 flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="font-display text-2xl font-bold text-amber-300 tracking-wide">👾 Monsters</h2>
+                    <p class="text-xs text-slate-400">Unlock companions in order using Bolts &amp; Level</p>
+                </div>
+                <button id="monsters-close-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer transition">
+                    ✕ Close
+                </button>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-900/70 rounded-xl px-3 py-2 mb-3 border border-slate-700/60">
+                <span class="text-sky-300 font-semibold">Your Level: <span id="modal-level" class="text-white font-display">0</span></span>
+                <span class="text-cyan-300 font-semibold">Your Bolts: <span id="modal-bolts" class="text-white font-display">0</span></span>
+                <span class="text-emerald-300 font-semibold">Total Earned: <span id="modal-total-bolts" class="text-white font-display">0</span></span>
+            </div>
+            <div id="monsters-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           DEEPSHAFT 3D - Complete Game Logic
+           ===================================================================== */
+
+        // --- Game State ---
+        const BAG_LIMIT = 60;
+        const ORE_VALUES = {
+            obsidian: 50,
+            gold: 100
+        };
+        const ORE_BOLTS = {
+            obsidian: 50,
+            gold: 100
+        };
+
+        // Exact 6 Monsters in Order
+        const MONSTERS = [
+            {
+                id: 'grinner',
+                name: 'Grinner',
+                levelReq: 0,
+                cost: 0,
+                cumulativeCost: 0,
+                bonusText: 'Starter Companion (+0% bonus)',
+                mineCooldownMult: 1.0,
+                valueMult: 1.0,
+                autoMineSec: 0
+            },
+            {
+                id: 'robot',
+                name: 'Robot',
+                levelReq: 20,
+                cost: 19000,
+                cumulativeCost: 19000,
+                bonusText: '+25% Coins/Bolts & Faster Mining',
+                mineCooldownMult: 0.85,
+                valueMult: 1.25,
+                autoMineSec: 0
+            },
+            {
+                id: 'rot',
+                name: 'Rot',
+                levelReq: 40,
+                cost: 59000,
+                cumulativeCost: 78000,
+                bonusText: '+50% Coins/Bolts & Faster Mining',
+                mineCooldownMult: 0.72,
+                valueMult: 1.5,
+                autoMineSec: 0
+            },
+            {
+                id: 'crush',
+                name: 'Crush',
+                levelReq: 60,
+                cost: 99000,
+                cumulativeCost: 177000,
+                bonusText: '+100% Coins/Bolts & Heavy Swing',
+                mineCooldownMult: 0.62,
+                valueMult: 2.0,
+                autoMineSec: 5
+            },
+            {
+                id: 'pickaxe',
+                name: 'Pickaxe',
+                levelReq: 80,
+                cost: 139000,
+                cumulativeCost: 316000,
+                bonusText: '+175% Coins/Bolts & Auto-Mine (3s)',
+                mineCooldownMult: 0.5,
+                valueMult: 2.75,
+                autoMineSec: 3
+            },
+            {
+                id: 'skewer',
+                name: 'Skewer',
+                levelReq: 100,
+                cost: 179000,
+                cumulativeCost: 495000,
+                bonusText: '+300% Coins/Bolts & Auto-Mine (1.5s)',
+                mineCooldownMult: 0.38,
+                valueMult: 4.0,
+                autoMineSec: 1.5
+            }
+        ];
+
+        const state = {
+            isPlaying: false,
+            username: '',
+            isGabeVIP: false, // True ONLY if Name === "Gabe" and Password === "6655"
+            coins: 0,
+            bolts: 0,
+            totalBoltsEarned: 0,
+            level: 0,
+            obsidian: 0,
+            gold: 0,
+            unlockedMonsters: ['grinner'],
+            activeMonsterId: 'grinner',
+            autoMineTimer: 0,
+            // Movement & Camera
+            keys: { forward: false, backward: false, left: false, right: false },
+            yaw: 0,
+            pitch: 0,
+            isDragging: false,
+            lastPointerX: 0,
+            lastPointerY: 0,
+            // Pickaxe swing animation
+            isSwinging: false,
+            swingProgress: 0,
+            // Mining cooldown
+            mineCooldown: 0
+        };
+// ... existing code ...
+        const hudAvatar = document.getElementById('hud-avatar');
+        const hudUsername = document.getElementById('hud-username');
+        const hudVipBadge = document.getElementById('hud-vip-badge');
+        const hudCoins = document.getElementById('hud-coins');
+        const hudLevel = document.getElementById('hud-level');
+        const hudBolts = document.getElementById('hud-bolts');
+        const hudActiveMonster = document.getElementById('hud-active-monster');
+        const hudObsidian = document.getElementById('hud-obsidian');
+        const hudGold = document.getElementById('hud-gold');
+        const hudBagCount = document.getElementById('hud-bag-count');
+        const hudBagBar = document.getElementById('hud-bag-bar');
+        const bagFullBadge = document.getElementById('bag-full-badge');
+
+        const duplicateBtn = document.getElementById('duplicate-btn');
+        const sellBtn = document.getElementById('sell-btn');
+        const signoutBtn = document.getElementById('signout-btn');
+        const monstersToggleBtn = document.getElementById('monsters-toggle-btn');
+        const monstersModal = document.getElementById('monsters-modal');
+        const monstersCloseBtn = document.getElementById('monsters-close-btn');
+        const monstersList = document.getElementById('monsters-list');
+        const modalLevel = document.getElementById('modal-level');
+        const modalBolts = document.getElementById('modal-bolts');
+        const modalTotalBolts = document.getElementById('modal-total-bolts');
+        const mobileControls = document.getElementById('mobile-controls');
+        const mobileMineBtn = document.getElementById('mobile-mine-btn');
+
+        function getActiveMonster() {
+            return MONSTERS.find(m => m.id === state.activeMonsterId) || MONSTERS[0];
+        }
+
+        // Level formula: earning Bolts levels up the player (every 500 total bolts = 1 level, scales cleanly to 100+)
+        function computeLevelFromBolts(totalBolts) {
+            return Math.floor(totalBolts / 500);
+        }
+
+        function addBolts(amount) {
+            const prevLevel = state.level;
+            state.bolts += amount;
+            state.totalBoltsEarned += amount;
+            state.level = computeLevelFromBolts(state.totalBoltsEarned);
+            if (state.level > prevLevel) {
+                showToast(`🎉 Level Up! Lv. ${state.level}`, 'text-sky-300');
+            }
+        }
+// ... existing code ...
+        // --- Update HUD ---
+        function updateHUD() {
+            const totalOres = state.obsidian + state.gold;
+            const activeMonster = getActiveMonster();
+            hudCoins.textContent = state.coins.toLocaleString();
+            hudLevel.textContent = state.level.toLocaleString();
+            hudBolts.textContent = state.bolts.toLocaleString();
+            hudActiveMonster.textContent = activeMonster.name;
+            hudObsidian.textContent = state.obsidian.toLocaleString();
+            hudGold.textContent = state.gold.toLocaleString();
+            hudBagCount.textContent = `${totalOres} / ${BAG_LIMIT}`;
+
+            modalLevel.textContent = state.level.toLocaleString();
+            modalBolts.textContent = state.bolts.toLocaleString();
+            modalTotalBolts.textContent = state.totalBoltsEarned.toLocaleString();
+// ... existing code ...
+        // --- Render Monsters Drawer ---
+        function renderMonstersList() {
+            monstersList.innerHTML = '';
+            MONSTERS.forEach((m, idx) => {
+                const isUnlocked = state.unlockedMonsters.includes(m.id);
+                const isActive = state.activeMonsterId === m.id;
+                const prevUnlocked = idx === 0 || state.unlockedMonsters.includes(MONSTERS[idx - 1].id);
+                const canAfford = state.bolts >= m.cost;
+                const meetsLevel = state.level >= m.levelReq;
+
+                const row = document.createElement('div');
+                row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                    isActive
+                        ? 'bg-amber-500/15 border-amber-400/60'
+                        : isUnlocked
+                        ? 'bg-slate-800/75 border-slate-600/60'
+                        : 'bg-slate-900/75 border-slate-800'
+                }`;
+
+                const info = document.createElement('div');
+                info.className = 'min-w-0';
+                info.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="font-display font-bold text-sm text-white">${m.name}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 font-semibold">Lv. ${m.levelReq}</span>
+                        ${isActive ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/30 border border-amber-400 text-amber-200 font-bold uppercase">Active</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">${m.bonusText}</div>
+                    <div class="text-[10px] text-cyan-300 mt-0.5">
+                        Cost: <span class="font-bold">${m.cost.toLocaleString()}</span> bolts
+                        <span class="text-slate-400">(${m.cumulativeCost.toLocaleString()} cumulative)</span>
+                    </div>
+                `;
+
+                const actionBtn = document.createElement('button');
+                if (isActive) {
+                    actionBtn.textContent = 'Equipped';
+                    actionBtn.disabled = true;
+                    actionBtn.className = 'px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-400/40 cursor-default';
+                } else if (isUnlocked) {
+                    actionBtn.textContent = 'Equip';
+                    actionBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer transition';
+                    actionBtn.addEventListener('click', () => {
+                        state.activeMonsterId = m.id;
+                        spawnCompanionMesh(m.id);
+                        updateHUD();
+                        renderMonstersList();
+                        showToast(`Equipped ${m.name}!`, 'text-amber-300');
+                    });
+                } else if (!prevUnlocked) {
+                    actionBtn.textContent = 'Locked';
+                    actionBtn.disabled = true;
+                    actionBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold border border-slate-700 cursor-not-allowed';
+                } else if (!meetsLevel || !canAfford) {
+                    actionBtn.textContent = !meetsLevel ? `Need Lv.${m.levelReq}` : `Need Bolts`;
+                    actionBtn.disabled = true;
+                    actionBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-800 text-rose-300/80 text-xs font-bold border border-rose-500/30 cursor-not-allowed';
+                } else {
+                    actionBtn.textContent = `Buy (${m.cost.toLocaleString()})`;
+                    actionBtn.className = 'px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:brightness-110 text-slate-950 text-xs font-bold cursor-pointer transition';
+                    actionBtn.addEventListener('click', () => {
+                        state.bolts -= m.cost;
+                        state.unlockedMonsters.push(m.id);
+                        state.activeMonsterId = m.id;
+                        spawnCompanionMesh(m.id);
+                        updateHUD();
+                        renderMonstersList();
+                        showToast(`Unlocked & Equipped ${m.name}!`, 'text-cyan-300');
+                    });
+                }
+
+                row.appendChild(info);
+                row.appendChild(actionBtn);
+                monstersList.appendChild(row);
+            });
+        }
+
+        // --- Sell All Ores ---
+        function sellAllOres() {
+            const totalOres = state.obsidian + state.gold;
+            if (totalOres <= 0) {
+                showToast('Bag is empty!', 'text-slate-300');
+                return;
+            }
+            const mult = getActiveMonster().valueMult;
+            const baseCoins = state.obsidian * ORE_VALUES.obsidian + state.gold * ORE_VALUES.gold;
+            const baseBolts = state.obsidian * ORE_BOLTS.obsidian + state.gold * ORE_BOLTS.gold;
+            const earnedCoins = Math.round(baseCoins * mult);
+            const earnedBolts = Math.round(baseBolts * mult);
+
+            state.coins += earnedCoins;
+            addBolts(earnedBolts);
+            state.obsidian = 0;
+            state.gold = 0;
+            updateHUD();
+            if (!monstersModal.classList.contains('hidden')) renderMonstersList();
+            showToast(`+${earnedCoins.toLocaleString()}c & +${earnedBolts.toLocaleString()} Bolts!`, 'text-emerald-300');
+        }
+// ... existing code ...
+            state.isPlaying = true;
+            state.coins = 0;
+            state.bolts = 0;
+            state.totalBoltsEarned = 0;
+            state.level = 0;
+            state.obsidian = 0;
+            state.gold = 0;
+            state.unlockedMonsters = ['grinner'];
+            state.activeMonsterId = 'grinner';
+            spawnCompanionMesh('grinner');
+// ... existing code ...
+        // --- Sign Out Handler ---
+        signoutBtn.addEventListener('click', () => {
+            state.isPlaying = false;
+            state.isGabeVIP = false;
+            hud.classList.add('hidden');
+            crosshair.classList.add('hidden');
+            targetPrompt.classList.add('hidden');
+            mobileControls.classList.add('hidden');
+            monstersModal.classList.add('hidden');
+            duplicateBtn.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+            usernameInput.value = '';
+            passwordInput.value = '';
+        });
+
+        monstersToggleBtn.addEventListener('click', () => {
+            monstersModal.classList.remove('hidden');
+            renderMonstersList();
+        });
+        monstersCloseBtn.addEventListener('click', () => {
+            monstersModal.classList.add('hidden');
+        });
+        monstersModal.addEventListener('click', (e) => {
+            if (e.target === monstersModal) monstersModal.classList.add('hidden');
+        });
+
+        sellBtn.addEventListener('click', sellAllOres);
+        duplicateBtn.addEventListener('click', duplicateOres);
+// ... existing code ...
+        // --- 3D Monster Companion System ---
+        let companionGroup = null;
+
+        function spawnCompanionMesh(monsterId) {
+            if (companionGroup) {
+                scene.remove(companionGroup);
+                companionGroup = null;
+            }
+            const g = new THREE.Group();
+
+            if (monsterId === 'grinner') {
+                // Small grinning floating sphere
+                const body = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.42, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0x854d0e, emissiveIntensity: 0.35, roughness: 0.4 })
+                );
+                g.add(body);
+                const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+                const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
+                leftEye.position.set(-0.15, 0.1, 0.36);
+                const rightEye = leftEye.clone();
+                rightEye.position.x = 0.15;
+                g.add(leftEye, rightEye);
+                const grin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.08), eyeMat);
+                grin.position.set(0, -0.1, 0.36);
+                g.add(grin);
+            } else if (monsterId === 'robot') {
+                // Blocky metallic bot
+                const metal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 0.55), metal);
+                g.add(torso);
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.45), metal);
+                head.position.y = 0.65;
+                g.add(head);
+                const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+                visor.position.set(0, 0.66, 0.22);
+                g.add(visor);
+                const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6), metal);
+                antenna.position.set(0, 0.98, 0);
+                g.add(antenna);
+            } else if (monsterId === 'rot') {
+                // Mossy/dark glowing cube-creature
+                const moss = new THREE.MeshStandardMaterial({ color: 0x3f6212, emissive: 0x1a2e05, emissiveIntensity: 0.6, roughness: 0.95 });
+                const core = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.82), moss);
+                g.add(core);
+                const eye = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xa3e635 }));
+                eye.position.set(-0.2, 0.15, 0.41);
+                const eye2 = eye.clone();
+                eye2.position.x = 0.2;
+                g.add(eye, eye2);
+            } else if (monsterId === 'crush') {
+                // Heavy blocky golem
+                const stone = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88, metalness: 0.2 });
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 0.78), stone);
+                g.add(torso);
+                const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.9, 0.42), stone);
+                leftArm.position.set(-0.76, -0.05, 0);
+                const rightArm = leftArm.clone();
+                rightArm.position.x = 0.76;
+                g.add(leftArm, rightArm);
+                const glow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.1), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+                glow.position.set(0, 0.2, 0.4);
+                g.add(glow);
+            } else if (monsterId === 'pickaxe') {
+                // Giant floating enchanted pickaxe companion
+                const enchantedMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, metalness: 0.85, roughness: 0.15 });
+                const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.45, 8), new THREE.MeshStandardMaterial({ color: 0x7c4a21 }));
+                g.add(stick);
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.18, 0.18), enchantedMat);
+                bar.position.y = 0.68;
+                g.add(bar);
+                g.rotation.z = 0.25;
+            } else if (monsterId === 'skewer') {
+                // Sleek spiked crystal/shard entity
+                const shardMat = new THREE.MeshStandardMaterial({ color: 0xd946ef, emissive: 0x86198f, emissiveIntensity: 0.75, metalness: 0.7, roughness: 0.12 });
+                const mainShard = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), shardMat);
+                mainShard.scale.set(0.8, 1.6, 0.8);
+                g.add(mainShard);
+                for (let i = 0; i < 4; i++) {
+                    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.75, 4), shardMat);
+                    const angle = (i / 4) * Math.PI * 2;
+                    spike.position.set(Math.cos(angle) * 0.62, 0, Math.sin(angle) * 0.62);
+                    spike.rotation.z = Math.cos(angle) * 0.8;
+                    spike.rotation.x = Math.sin(angle) * 0.8;
+                    g.add(spike);
+                }
+            }
+
+            g.position.set(camera.position.x + 1.8, 1.6, camera.position.z - 1.8);
+            scene.add(g);
+            companionGroup = g;
+        }
+        spawnCompanionMesh('grinner');
+
+        // --- Raycasting & Mining Action ---
+// ... existing code ...
+        function triggerMineAction() {
+            if (!state.isPlaying || state.mineCooldown > 0) return;
+
+            // Start pickaxe swing animation
+            state.isSwinging = true;
+            state.swingProgress = 0;
+            state.mineCooldown = 0.28 * getActiveMonster().mineCooldownMult;
+
+            const target = getLookTarget();
+            if (!target) return;
+// ... existing code ...
+                    targetPrompt.textContent = isGold
+                        ? '🟡 Gold Ore (100c / 100🔩) — Click / Space to Mine'
+                        : '🟣 Obsidian Ore (50c / 50🔩) — Click / Space to Mine';
+                    targetPrompt.className = `pointer-events-none fixed top-[58%] left-1/2 -translate-x-1/2 z-10 px-4 py-1.5 rounded-full glass-panel text-sm font-semibold tracking-wide shadow-lg ${isGold ? 'text-yellow-300' : 'text-purple-300'}`;
+                } else {
+                    crosshairRing.classList.remove('scale-125', 'border-amber-400');
+                    targetPrompt.classList.add('hidden');
+                }
+
+                // Companion follow & hover animation
+                if (companionGroup) {
+                    const offset = new THREE.Vector3(1.65, 0, -2.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw);
+                    const targetX = camera.position.x + offset.x;
+                    const targetZ = camera.position.z + offset.z;
+                    const targetY = 1.55 + Math.sin(performance.now() * 0.003) * 0.22;
+                    companionGroup.position.x += (targetX - companionGroup.position.x) * Math.min(1, dt * 4.5);
+                    companionGroup.position.z += (targetZ - companionGroup.position.z) * Math.min(1, dt * 4.5);
+                    companionGroup.position.y += (targetY - companionGroup.position.y) * Math.min(1, dt * 4.5);
+                    companionGroup.lookAt(camera.position.x, companionGroup.position.y, camera.position.z);
+                }
+
+                // Passive Auto-Mine for higher-tier monsters (Crush, Pickaxe, Skewer)
+                const activeMonster = getActiveMonster();
+                if (activeMonster.autoMineSec > 0) {
+                    state.autoMineTimer += dt;
+                    if (state.autoMineTimer >= activeMonster.autoMineSec) {
+                        state.autoMineTimer = 0;
+                        const totalOres = state.obsidian + state.gold;
+                        if (totalOres < BAG_LIMIT) {
+                            const foundGold = Math.random() < 0.35;
+                            if (foundGold) {
+                                state.gold += 1;
+                                showToast(`${activeMonster.name} mined +1 Gold!`, 'text-yellow-300');
+                            } else {
+                                state.obsidian += 1;
+                                showToast(`${activeMonster.name} mined +1 Obsidian!`, 'text-purple-300');
+                            }
+                            updateHUD();
+                        }
+                    }
+                }
+            }
+            renderer.render(scene, camera);
+        }
